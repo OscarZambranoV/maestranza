@@ -1,0 +1,230 @@
+@{
+
+    ViewData["Title"] = "Planes de suscripcion";
+
+    Layout = "_Layout";
+
+}
+
+
+
+@section Styles {
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" crossorigin="anonymous" />
+
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" crossorigin="anonymous" />
+
+}
+
+
+
+<section class="container-fluid py-4" id="planAdminPage">
+
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+
+        <div class="d-flex align-items-start gap-3">
+
+            <div class="fs-2 text-primary"><i class="mdi mdi-layers-outline"></i></div>
+
+            <div>
+
+                <h1 class="h3 mb-1">Planes de suscripcion</h1>
+
+                <p class="text-muted mb-0 small">
+                    Catalogo global <code>PlanSuscripcion</code> segun <strong>propuestabd.md</strong> (bloque 3):
+                    el campo <strong>Plan</strong> coincide con <code>SuscripcionTenant.Plan</code> (ej. Standard, Pro).
+                </p>
+
+            </div>
+
+        </div>
+
+        <button type="button" class="btn btn-success" id="btnNuevoPlan">
+
+            <i class="mdi mdi-plus-circle"></i>
+
+            <span>Nuevo plan</span>
+
+        </button>
+
+    </div>
+
+
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+
+            <span class="badge bg-secondary" id="badgeConteoPlanes">0</span>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-striped align-middle" id="tablaPlanes">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Plan</th>
+
+                            <th>Titulo</th>
+
+                            <th>Descripcion</th>
+
+                            <th class="text-end">Monto ref.</th>
+
+                            <th class="text-end">Orden</th>
+
+                            <th>Activo</th>
+
+                            <th class="text-end">Acciones</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="tbodyPlanes"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<div class="modal fade" id="modalPlan" tabindex="-1" aria-labelledby="modalPlanLabel" aria-hidden="true" data-bs-backdrop="static">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title" id="modalPlanLabel"><i class="mdi mdi-layers-outline me-2"></i>Plan</h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <form id="frmPlan" autocomplete="off" onsubmit="return false;">
+
+                    <input type="hidden" id="idPlan" value="0" />
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">Plan <span class="text-danger">*</span></label>
+
+                            <input type="text" class="form-control" id="textoPlanSuscripcion" maxlength="40" required placeholder="Standard, Pro..." />
+
+                            <div class="form-text">Igual que en la columna SuscripcionTenant.Plan.</div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">Titulo</label>
+
+                            <input type="text" class="form-control" id="tituloPlan" maxlength="120" placeholder="Nombre en pantalla (opcional)" />
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <label class="form-label">Descripcion</label>
+
+                            <textarea class="form-control" id="descripcionPlan" rows="2" maxlength="8000"></textarea>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">Monto mensual referencia</label>
+
+                            <input type="number" class="form-control" id="montoPlan" min="0" step="0.01" value="0" />
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">Orden</label>
+
+                            <input type="number" class="form-control" id="ordenPlan" min="0" max="999999" value="0" />
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <div class="form-check">
+
+                                <input class="form-check-input" type="checkbox" id="activoPlan" checked />
+
+                                <label class="form-check-label" for="activoPlan">Plan habilitado en catalogo</label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+
+                <button type="button" class="btn btn-primary" id="btnGuardarPlan">
+
+                    <i class="mdi mdi-check"></i> Guardar
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+@section Scripts {
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js" crossorigin="anonymous"></script>
+
+    <script src="~/js/plan-admin.js" asp-append-version="true"></script>
+
+    <script>
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            if (typeof inicializarPlanAdmin === 'function') inicializarPlanAdmin();
+
+        });
+
+    </script>
+
+}
+
+

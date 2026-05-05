@@ -1,0 +1,49 @@
+## Build
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+out/
+*.cache
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Visual Studio / VS Code / Rider
+.vs/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.rsuser
+.idea/
+*.DotSettings.user
+
+## NuGet
+*.nupkg
+**/packages/*
+!**/packages/build/
+
+## .NET tooling
+TestResults/
+[Tt]emp/
+*.VisualState.xml
+*.msi
+*.wixpdb
+*.wixobj
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+
+## Secrets y entorno local (no subir credenciales)
+**/appsettings.Development.json
+**/appsettings.*.local.json
+secrets.json
+*.pfx
+*.key
+
+## Cursor / agentes (opcional; descomenta si no quieres versionarlos)
+# .cursor/

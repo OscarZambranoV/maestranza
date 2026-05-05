@@ -1,0 +1,362 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isSuperAdmin = Context.Session.GetInt32(SessionKeys.IsSuperAdmin) == 1;
+    var hasEmpresaSeleccionado = Context.Session.GetInt32(SessionKeys.EmpresaId).HasValue;
+    var superAdminControllers = new[] { "SuperAdmin", "Empresa", "PlanAdmin", "PagoEmpresa" };
+    var isOnSuperAdminRoute = isSuperAdmin
+        && currentController != null
+        && superAdminControllers.Contains(currentController, StringComparer.OrdinalIgnoreCase);
+    var showEmpresaContext = hasEmpresaSeleccionado && !isOnSuperAdminRoute;
+    var empresaLogoUrl = Context.Session.GetString(SessionKeys.EmpresaLogoUrl);
+    var mostrarLogoEmpresa = showEmpresaContext && !string.IsNullOrWhiteSpace(empresaLogoUrl);
+    var empresaLogoSrc = mostrarLogoEmpresa ? Url.Content(empresaLogoUrl!) : string.Empty;
+
+    string activeGroup = "";
+    if (currentController != null)
+    {
+        if (new[] { "Cliente", "Proveedor", "Oportunidad", "PreCotizacion" }.Contains(currentController)) activeGroup = "administrativa";
+        else if (new[] { "Articulo", "TipoBien", "Marca", "TipoArticulo", "EstadoArticulo", "CategoriaArticulo", "Factura", "UbicacionPlanta", "Planta", "Prestamo" }.Contains(currentController)) activeGroup = "inventario";
+        else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
+    }
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="has-empresa-context" content="@(showEmpresaContext ? "true" : "false")" />
+    <title>@ViewData["Title"] - Maestranza</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@mdi/font@7.4.47/css/materialdesignicons.min.css" />
+    <link rel="stylesheet" href="~/css/maestranza-shell.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/layout-overrides.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    @if (!Context.Session.GetInt32(SessionKeys.UserId).HasValue)
+    {
+        <div class="public-layout">
+            <main class="main-content public-main-content" id="appMainContent">
+                @RenderBody()
+            </main>
+            <footer class="main-footer main-footer-public">
+                <div class="footer-left">
+                    &copy; 2026 <strong>Maestranza</strong> - Sistema de gestión creado por
+                    <a class="footer-attribution-link" href="https://nubihost.cl" target="_blank" rel="noopener noreferrer">nubihost.cl</a>
+                </div>
+            </footer>
+        </div>
+    }
+    else
+    {
+        <div class="app-wrapper">
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">
+                        @if (mostrarLogoEmpresa)
+                        {
+                            <img src="@empresaLogoSrc" alt="Logo empresa" class="sidebar-logo-img" />
+                        }
+                        else
+                        {
+                            <i class="mdi mdi-office-building"></i>
+                        }
+                    </div>
+                    <div class="sidebar-brand">
+                        <span class="brand-name">Maestranza</span>
+                        <span class="brand-tagline">Sistema de gestión</span>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav no-transition-init">
+                    <div class="nav-section">
+                        <span class="nav-section-title">MENÚ PRINCIPAL</span>
+
+                        @if (isSuperAdmin && !showEmpresaContext)
+                        {
+                            <a href="@Url.Action("Index", "SuperAdmin")" class="nav-item @(string.Equals(currentController, "SuperAdmin", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-shield-lock"></i>
+                                <span>Super Admin</span>
+                            </a>
+                            <a href="@Url.Action("Index", "Empresa")" class="nav-item @(string.Equals(currentController, "Empresa", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-office-building"></i>
+                                <span>Empresas</span>
+                            </a>
+                            <a href="@Url.Action("Index", "PlanAdmin")" class="nav-item @(string.Equals(currentController, "PlanAdmin", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-tag-multiple"></i>
+                                <span>Planes</span>
+                            </a>
+                            <a href="@Url.Action("Index", "PagoEmpresa")" class="nav-item @(string.Equals(currentController, "PagoEmpresa", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-cash-multiple"></i>
+                                <span>Pagos de empresas</span>
+                            </a>
+                            <a href="@Url.Action("Index", "Configuracion")" class="nav-item @(string.Equals(currentController, "Configuracion", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-email-newsletter"></i>
+                                <span>SMTP</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("Index", "Home")" class="nav-item @(string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="mdi mdi-view-dashboard"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        }
+                    </div>
+
+                    @if (showEmpresaContext)
+                    {
+                        <div class="nav-section">
+                            <span class="nav-section-title">GESTIÓN</span>
+                            <div class="nav-accordion @(activeGroup == "administrativa" ? "expanded" : "")" data-accordion="administrativa">
+                                <button class="nav-accordion-toggle" type="button">
+                                    <div class="nav-accordion-toggle-content">
+                                        <i class="mdi mdi-briefcase"></i>
+                                        <span>Comercial</span>
+                                    </div>
+                                    <i class="mdi mdi-chevron-down accordion-icon"></i>
+                                </button>
+                                <div class="nav-accordion-content" @if (activeGroup == "administrativa") { <text>style="max-height: 2000px;"</text> }>
+                                    <a href="@Url.Action("Index", "Cliente")" class="nav-item @(string.Equals(currentController, "Cliente", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-domain"></i>
+                                        <span>Clientes</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Proveedor")" class="nav-item @(string.Equals(currentController, "Proveedor", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-truck"></i>
+                                        <span>Proveedores</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Oportunidad")" class="nav-item @(string.Equals(currentController, "Oportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-file-document-outline"></i>
+                                        <span>Oportunidad de Negocio</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "PreCotizacion")" class="nav-item @(string.Equals(currentController, "PreCotizacion", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-clipboard-text"></i>
+                                        <span>Cotizaciones</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="nav-section">
+                            <span class="nav-section-title">INVENTARIO</span>
+                            <div class="nav-accordion @(activeGroup == "inventario" ? "expanded" : "")" data-accordion="inventario">
+                                <button class="nav-accordion-toggle" type="button">
+                                    <div class="nav-accordion-toggle-content">
+                                        <i class="mdi mdi-package-variant"></i>
+                                        <span>Inventario</span>
+                                    </div>
+                                    <i class="mdi mdi-chevron-down accordion-icon"></i>
+                                </button>
+                                <div class="nav-accordion-content" @if (activeGroup == "inventario") { <text>style="max-height: 2000px;"</text> }>
+                                    <a href="@Url.Action("Index", "Articulo")" class="nav-item @(string.Equals(currentController, "Articulo", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="PRODUCTOS">
+                                        <i class="mdi mdi-package-variant-closed"></i>
+                                        <span>Productos</span>
+                                    </a>
+                                    <a href="@Url.Action("Tangibles", "Articulo")" class="nav-item @(string.Equals(currentController, "Articulo", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "Tangibles", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="PRODUCTOS">
+                                        <i class="mdi mdi-cube-outline"></i>
+                                        <span>Tangibles</span>
+                                    </a>
+                                    <a href="@Url.Action("Fungibles", "Articulo")" class="nav-item @(string.Equals(currentController, "Articulo", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "Fungibles", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="PRODUCTOS">
+                                        <i class="mdi mdi-package"></i>
+                                        <span>Fungibles</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Planta")" class="nav-item @(string.Equals(currentController, "Planta", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="UBICACIONES">
+                                        <i class="mdi mdi-domain"></i>
+                                        <span>Plantas</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "UbicacionPlanta")" class="nav-item @(string.Equals(currentController, "UbicacionPlanta", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="UBICACIONES">
+                                        <i class="mdi mdi-map-marker"></i>
+                                        <span>Ubicaciones de planta</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Prestamo")" class="nav-item @(string.Equals(currentController, "Prestamo", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario" data-module-code="PRESTAMOS">
+                                        <i class="mdi mdi-swap-horizontal"></i>
+                                        <span>Prestamos</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="nav-section">
+                            <span class="nav-section-title">SISTEMA</span>
+                            <div class="nav-accordion @(activeGroup == "sistema" ? "expanded" : "")" data-accordion="sistema">
+                                <button class="nav-accordion-toggle" type="button">
+                                    <div class="nav-accordion-toggle-content">
+                                        <i class="mdi mdi-cog"></i>
+                                        <span>Sistema</span>
+                                    </div>
+                                    <i class="mdi mdi-chevron-down accordion-icon"></i>
+                                </button>
+                                <div class="nav-accordion-content" @if (activeGroup == "sistema") { <text>style="max-height: 2000px;"</text> }>
+                                    <a href="@Url.Action("Index", "Usuario")" class="nav-item @(string.Equals(currentController, "Usuario", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-account-group"></i>
+                                        <span>Usuarios</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Persona")" class="nav-item @(string.Equals(currentController, "Persona", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema" data-module-code="PERSONAS">
+                                        <i class="mdi mdi-badge-account"></i>
+                                        <span>Trabajadores</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Departamento")" class="nav-item @(string.Equals(currentController, "Departamento", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-sitemap"></i>
+                                        <span>Departamentos</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Rol")" class="nav-item @(string.Equals(currentController, "Rol", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-shield-lock"></i>
+                                        <span>Roles</span>
+                                    </a>
+                                    @if (isSuperAdmin && !showEmpresaContext)
+                                    {
+                                        <a href="@Url.Action("Index", "Modulo")" class="nav-item @(string.Equals(currentController, "Modulo", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                            <i class="mdi mdi-view-grid"></i>
+                                            <span>Modulos</span>
+                                        </a>
+                                    }
+                                    <a href="@Url.Action("Index", "Configuracion")" class="nav-item @(string.Equals(currentController, "Configuracion", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-cog"></i>
+                                        <span>Configuracion</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Auditoria")" class="nav-item @(string.Equals(currentController, "Auditoria", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-history"></i>
+                                        <span>Auditoria</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            <i class="mdi mdi-account"></i>
+                        </div>
+                        <div class="user-details">
+                            <span class="user-name">@(Context.Session.GetString(SessionKeys.UserName) ?? "Usuario")</span>
+                            <span class="user-role">@(isSuperAdmin ? "Super admin" : "Usuario")</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="main-wrapper">
+                <header class="main-header">
+                    <div class="header-left">
+                        <button class="btn-toggle-sidebar" id="btnToggleSidebar" type="button" aria-label="Abrir menú">
+                            <i class="mdi mdi-menu"></i>
+                        </button>
+                        <nav aria-label="breadcrumb" class="header-breadcrumb" id="appBreadcrumb">
+                            <ol class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Inicio</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                            </ol>
+                        </nav>
+                    </div>
+                    <div class="header-right">
+                        <div class="header-empresa @(showEmpresaContext ? "" : "d-none")" id="empresaSwitcherContainer">
+                            @if (isSuperAdmin)
+                            {
+                                <button class="btn btn-outline-primary btn-sm" type="button" id="btnCambiarEmpresa">
+                                    <i class="mdi mdi-office-building"></i>
+                                    <span>Cambiar empresa</span>
+                                </button>
+                            }
+                            <span class="mz-badge-light @(isSuperAdmin ? "ms-2" : "")" id="empresaActualNombre">Empresa</span>
+                        </div>
+
+                        @if (isSuperAdmin && hasEmpresaSeleccionado)
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" data-full-reload="true" href="@Url.Action("Index", "SuperAdmin")">
+                                <i class="mdi mdi-shield-lock"></i>
+                                <span>Panel Super Admin</span>
+                            </a>
+                        }
+
+                        <div class="header-date">
+                            <i class="mdi mdi-calendar"></i>
+                            <span id="fechaActual"></span>
+                        </div>
+
+                        <details class="mz-dropdown-details">
+                            <summary class="btn-user-menu" aria-label="Menú usuario">
+                                <span class="user-avatar-sm">
+                                    <i class="mdi mdi-account"></i>
+                                </span>
+                            </summary>
+                            <div class="mz-dropdown-panel" role="menu">
+                                <a class="mz-dropdown-item" href="@Url.Action("Index", "Configuracion")"><i class="mdi mdi-account"></i>Mi Perfil</a>
+                                <a class="mz-dropdown-item" href="@Url.Action("Index", "Configuracion")"><i class="mdi mdi-cog"></i>Configuracion</a>
+                                <hr class="mz-dropdown-divider" />
+                                <a class="mz-dropdown-item mz-dropdown-item--danger" href="#" id="logoutLink"><i class="mdi mdi-logout"></i>Cerrar sesión</a>
+                            </div>
+                        </details>
+                    </div>
+                </header>
+
+                <main class="main-content" id="appMainContent">
+                    @RenderBody()
+                </main>
+
+                <footer class="main-footer">
+                    <div class="footer-left">
+                        &copy; 2026 <strong>Maestranza</strong> - Sistema de gestión creado por
+                        <a class="footer-attribution-link" href="https://nubihost.cl" target="_blank" rel="noopener noreferrer">nubihost.cl</a>
+                    </div>
+                    <div class="footer-right">
+                        <span>Versión 1.0.0</span>
+                    </div>
+                </footer>
+            </div>
+        </div>
+
+        <dialog id="modalEmpresaSwitcher" class="mz-dialog-empresa" aria-labelledby="modalEmpresaSwitcherLabel">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalEmpresaSwitcherLabel">
+                        <i class="mdi mdi-office-building me-2"></i>
+                        Seleccionar empresa
+                    </h5>
+                    <button type="button" class="btn-close" id="btnCerrarModalEmpresa" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped" id="empresaSwitcherTable">
+                            <thead>
+                                <tr>
+                                    <th>Logo</th>
+                                    <th>Codigo</th>
+                                    <th>Empresa</th>
+                                    <th class="text-end">Accion</th>
+                                </tr>
+                            </thead>
+                            <tbody id="empresaSwitcherBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/maestranza-layout.js" asp-append-version="true"></script>
+    @if (Context.Session.GetInt32(SessionKeys.UserId).HasValue)
+    {
+        <script src="~/js/empresaSwitcher.js" asp-append-version="true"></script>
+        <script src="~/js/menuAccess.js" asp-append-version="true"></script>
+    }
+
+    <div id="appPageScripts">
+        @await RenderSectionAsync("Scripts", required: false)
+    </div>
+
+    <input type="hidden" id="empresaActualId" value="@Context.Session.GetInt32(SessionKeys.EmpresaId)" />
+    <input type="hidden" id="empresaActualNombreHidden" value="@Context.Session.GetString(SessionKeys.EmpresaNombre)" />
+    <input type="hidden" id="empresaActualLogoHidden" value="@Context.Session.GetString(SessionKeys.EmpresaLogoUrl)" />
+    <input type="hidden" id="esSuperAdmin" value="@Context.Session.GetInt32(SessionKeys.IsSuperAdmin)" />
+    <input type="hidden" id="hdfOculto" value="@Url.Content("~/")" />
+</body>
+</html>
