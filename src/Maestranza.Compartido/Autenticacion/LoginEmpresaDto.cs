@@ -11,6 +11,13 @@ public sealed class LoginEmpresaDto
     public string? EstadoSuscripcion { get; set; }
     public int PuedeOperar { get; set; }
     public string? MotivoBloqueo { get; set; }
+
+    public decimal MontoMensualSuscripcion { get; set; }
+
+    public int? LimiteUsuarios { get; set; }
+
+    /// <summary>Usuarios del tenant habilitados y no super admin.</summary>
+    public int UsuariosHabilitadosTenant { get; set; }
 }
 
 

@@ -29,4 +29,9 @@ public sealed class PagoEmpresaFacturaListDto
     public DateOnly? FechaInicioSuscripcion { get; set; }
 
     public bool CobroPrimerMesInmediato { get; set; }
+
+    public int? LimiteUsuariosSuscripcion { get; set; }
+
+    /// <summary>Usuarios del tenant habilitados y no super admin.</summary>
+    public int UsuariosHabilitadosTenant { get; set; }
 }

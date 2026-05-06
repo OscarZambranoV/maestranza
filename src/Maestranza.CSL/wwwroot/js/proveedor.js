@@ -1,130 +1,5 @@
 'use strict';
 
-const MZ_CSRF_COOKIE = 'XSRF-TOKEN';
-const MZ_CSRF_HEADER = 'X-CSRF-TOKEN';
-
-function mzBuildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = String(path || '').replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-}
-
-function mzHeadersCsrf(extra = {}) {
-    const cookie = document.cookie
-        .split(';')
-        .map((row) => row.trim())
-        .find((row) => row.startsWith(`${MZ_CSRF_COOKIE}=`));
-    const token = cookie ? decodeURIComponent(cookie.substring(MZ_CSRF_COOKIE.length + 1)) : '';
-    if (!token) return extra;
-    return { ...extra, [MZ_CSRF_HEADER]: token };
-}
-
-function manejarRespuestaNoAutorizada(response) {
-    if (!response) return false;
-    if (response.status === 401 || response.status === 440) {
-        window.location.href = mzBuildUrl('Auth/Login');
-        return true;
-    }
-    return false;
-}
-
-function escapeHtmlProveedor(value) {
-    const div = document.createElement('div');
-    div.textContent = value ?? '';
-    return div.innerHTML;
-}
-
-function mostrarError(mensaje, titulo = 'Error') {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({ icon: 'error', title: titulo, text: mensaje, confirmButtonColor: '#2c5282' });
-    } else {
-        alert(`${titulo}: ${mensaje}`);
-    }
-}
-
-function mostrarExito(mensaje) {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: mensaje || 'Listo',
-            showConfirmButton: false,
-            timer: 1800
-        });
-    }
-}
-
-function confirmar(mensaje, titulo, callback) {
-    if (typeof Swal === 'undefined') {
-        if (confirm(mensaje)) callback?.();
-        return;
-    }
-    Swal.fire({
-        title,
-        text: mensaje,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#2c5282',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Confirmar',
-        cancelButtonText: 'Cancelar'
-    }).then(function (r) {
-        if (r.isConfirmed && callback) callback();
-    });
-}
-
-async function fetchPostJson(url, datos, callback) {
-    try {
-        const response = await fetch(mzBuildUrl(url), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: mzHeadersCsrf({
-                'Content-Type': 'application/json',
-                Accept: 'application/json'
-            }),
-            body: JSON.stringify(datos)
-        });
-        if (manejarRespuestaNoAutorizada(response)) return;
-        const contentType = response.headers.get('content-type') || '';
-        const bodyText = await response.text();
-        let data = null;
-        if (contentType.includes('application/json') && bodyText) {
-            try {
-                data = JSON.parse(bodyText);
-            } catch {
-                data = null;
-            }
-        }
-
-        if (!response.ok) {
-            const msg =
-                (data && (data.message || data.title)) ||
-                bodyText ||
-                `Error (${response.status})`;
-            throw new Error(typeof msg === 'string' ? msg : 'Error del servidor');
-        }
-
-        if (callback) callback(data);
-    } catch (e) {
-        console.error(e);
-        mostrarError(e?.message || 'Error al enviar datos');
-        if (callback) callback({ success: false });
-    }
-}
-
-function get(id) {
-    const el = document.getElementById(id);
-    return el ? el.value : '';
-}
-
-function set(id, v) {
-    const el = document.getElementById(id);
-    if (el) el.value = v ?? '';
-}
-
 let modalProveedor = null;
 let listaProveedoresCache = [];
 
@@ -184,7 +59,7 @@ function esRutChilenoValido(rut) {
 function listarProveedores() {
     fetch(mzBuildUrl('Proveedor/Listar'), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -218,12 +93,12 @@ function pintarTablaProveedores(datos) {
         .map(function (p) {
             const id = Number(p.idProveedor || 0);
             return `<tr>
-                <td>${escapeHtmlProveedor(p.rut || '')}</td>
-                <td>${escapeHtmlProveedor(p.razonSocial || '')}</td>
-                <td>${escapeHtmlProveedor(p.nombreFantasia || '')}</td>
-                <td>${escapeHtmlProveedor(p.telefono || '')}</td>
-                <td>${escapeHtmlProveedor(p.email || '')}</td>
-                <td>${escapeHtmlProveedor(p.tipoProveedor || '')}</td>
+                <td>${escapeHtmlGeneric(p.rut || '')}</td>
+                <td>${escapeHtmlGeneric(p.razonSocial || '')}</td>
+                <td>${escapeHtmlGeneric(p.nombreFantasia || '')}</td>
+                <td>${escapeHtmlGeneric(p.telefono || '')}</td>
+                <td>${escapeHtmlGeneric(p.email || '')}</td>
+                <td>${escapeHtmlGeneric(p.tipoProveedor || '')}</td>
                 <td class="text-end text-nowrap">
                     <button type="button" class="btn btn-sm btn-outline-primary" data-action="editar" data-id="${id}">
                         Editar</button>
@@ -245,7 +120,6 @@ function prepararNuevoProveedor() {
     set('telefonoProveedor', '');
     set('emailProveedor', '');
     set('sitioWebProveedor', '');
-    set('dominioProveedor', '');
     set('direccionProveedor', '');
     set('contactoProveedor', '');
     set('notasProveedor', '');
@@ -271,7 +145,6 @@ function cargarProveedorEnFormulario(data) {
     set('telefonoProveedor', data.telefono || '');
     set('emailProveedor', data.email || '');
     set('sitioWebProveedor', data.sitioWeb || '');
-    set('dominioProveedor', data.dominio || '');
     set('direccionProveedor', data.direccion || '');
     set('contactoProveedor', data.contacto || '');
     set('notasProveedor', data.notas || '');
@@ -285,7 +158,7 @@ function cargarProveedorEnFormulario(data) {
 function editarProveedor(id) {
     fetch(mzBuildUrl(`Proveedor/Obtener?id=${encodeURIComponent(id)}`), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -316,7 +189,6 @@ function guardarProveedor() {
         telefono: get('telefonoProveedor') || null,
         email: get('emailProveedor') || null,
         sitioWeb: get('sitioWebProveedor') || null,
-        dominio: get('dominioProveedor') || null,
         direccion: get('direccionProveedor') || null,
         contacto: get('contactoProveedor') || null,
         notas: get('notasProveedor') || null
@@ -349,7 +221,7 @@ function guardarProveedor() {
 
     set('rutProveedor', formatearRutChileno(rutIngresado));
 
-    fetchPostJson('Proveedor/Guardar', payload, function (resp) {
+    fetchPostJsonSinLoading('Proveedor/Guardar', payload, function (resp) {
         if (resp && resp.success) {
             mostrarExito('Proveedor guardado');
             modalProveedor?.hide();
@@ -369,7 +241,7 @@ function eliminarProveedor(id) {
         'Esta seguro que desea deshabilitar este proveedor en el sistema?',
         'Confirmar',
         function () {
-            fetchPostJson('Proveedor/Eliminar', { idProveedor: id }, function (resp) {
+            fetchPostJsonSinLoading('Proveedor/Eliminar', { idProveedor: id }, function (resp) {
                 if (resp && resp.success) {
                     mostrarExito('Proveedor eliminado');
                     listarProveedores();

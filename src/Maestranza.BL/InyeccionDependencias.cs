@@ -27,11 +27,13 @@ public static class InyeccionDependencias
         services.AddScoped<IEmailSender, EmailNuloRemitente>();
         services.AddScoped<IAuthServicio, AuthServicio>();
         services.AddScoped<IEmpresaSesionServicio, EmpresaSesionServicio>();
+        services.AddScoped<ISuscripcionTenantEstadoServicio, SuscripcionTenantEstadoServicio>();
 
         services.AddScoped<IProductoServicio, ProductoServicio>();
         services.AddScoped<IPagoEmpresaServicio, PagoEmpresaServicio>();
         services.AddScoped<IOportunidadServicio, OportunidadServicio>();
         services.AddScoped<IProveedorServicio, ProveedorServicio>();
+        services.AddScoped<IClienteServicio, ClienteServicio>();
         services.AddScoped<IPlanAdminServicio, PlanAdminServicio>();
         return services;
     }

@@ -1,47 +1,11 @@
 ﻿(() => {
-  const csrfCookieName = 'XSRF-TOKEN';
-  const csrfHeaderName = 'X-CSRF-TOKEN';
-
-  const obtenerCookie = (nombre) => {
-    const cookie = document.cookie
-      .split(';')
-      .map((row) => row.trim())
-      .find((row) => row.startsWith(`${nombre}=`));
-
-    if (!cookie) {
-      return '';
-    }
-
-    return decodeURIComponent(cookie.substring(nombre.length + 1));
-  };
-
-  function buildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = path.replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-  }
-
-  const headersCsrf = (baseHeaders = {}) => {
-    const token = obtenerCookie(csrfCookieName);
-    if (!token) {
-      return baseHeaders;
-    }
-
-    return {
-      ...baseHeaders,
-      [csrfHeaderName]: token
-    };
-  };
-
-  const postJson = async (url, payload) => {
-    const response = await fetch(url, {
+  const postJson = async (pathRelativo, payload) => {
+    const response = await fetch(construirUrl(pathRelativo), {
       method: 'POST',
-      headers: headersCsrf({
+      credentials: 'same-origin',
+      headers: obtenerHeadersConCsrf({
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        Accept: 'application/json'
       }),
       body: JSON.stringify(payload)
     });
@@ -80,6 +44,87 @@
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
 
+    const llenarSelectorEmpresa = (empresas) => {
+      if (!select) return false;
+      const lista = Array.isArray(empresas) ? empresas : [];
+      select.innerHTML = '';
+
+      lista.forEach((c) => {
+        const option = document.createElement('option');
+        option.value = c.idEmpresa;
+        const estado = c.estadoSuscripcion ? ` (${c.estadoSuscripcion})` : '';
+        option.textContent = `${c.nombre}${estado}`;
+        option.dataset.nombre = c.nombre;
+        option.dataset.puedeOperar = String(c.puedeOperar || 0);
+        option.dataset.motivoBloqueo = c.motivoBloqueo || '';
+        option.disabled = Number(c.puedeOperar || 0) !== 1;
+        select.appendChild(option);
+      });
+
+      const primerHabilitado = Array.from(select.options).find((option) => !option.disabled && option.value);
+      if (primerHabilitado) {
+        select.value = primerHabilitado.value;
+      }
+
+      const habilitados = lista.filter((c) => Number(c.puedeOperar || 0) === 1);
+      if (habilitados.length === 0) {
+        const primerMotivo = lista.find((c) => c.motivoBloqueo)?.motivoBloqueo;
+        showBox(
+          alertBox,
+          primerMotivo || 'Tus empresas asignadas no tienen acceso operativo. Contacta al super administrador.'
+        );
+        return false;
+      }
+
+      selector?.classList.remove('d-none');
+      return true;
+    };
+
+    const autoSeleccionarEmpresaSesionAbierta = async () => {
+      const flag = document.getElementById('mzLoginAutoSelectEmpresa');
+      if (!flag || flag.value !== '1') {
+        return;
+      }
+
+      loginForm.classList.add('d-none');
+
+      clearBox(alertBox);
+      try {
+        const response = await fetch(construirUrl('Auth/Empresas'), {
+          credentials: 'same-origin',
+          headers: obtenerHeadersConCsrf({ Accept: 'application/json' })
+        });
+
+        if (!response.ok) {
+          loginForm.classList.remove('d-none');
+          if (response.status === 401 || response.status === 403) {
+            showBox(alertBox, 'Sesión expirada o no válida. Ingresa de nuevo con correo y contraseña.');
+          } else {
+            showBox(alertBox, 'No se pudieron cargar tus empresas.');
+          }
+          return;
+        }
+
+        let empresas;
+        try {
+          empresas = await response.json();
+        } catch {
+          loginForm.classList.remove('d-none');
+          showBox(alertBox, 'Respuesta del servidor incorrecta.');
+          return;
+        }
+
+        if (!llenarSelectorEmpresa(empresas)) {
+          loginForm.classList.remove('d-none');
+        }
+      } catch {
+        loginForm.classList.remove('d-none');
+        showBox(alertBox, 'Error de red al obtener empresas.');
+      }
+    };
+
+    autoSeleccionarEmpresaSesionAbierta();
+
     document.querySelectorAll('[data-login-email][data-login-password]').forEach((quickLogin) => {
       quickLogin.addEventListener('click', () => {
         clearBox(alertBox);
@@ -111,7 +156,7 @@
         password: passwordInput?.value || ''
       };
 
-      const { ok, json } = await postJson(buildUrl('Auth/Login'), payload);
+      const { ok, json } = await postJson('Auth/Login', payload);
 
       if (!ok || !json || !json.success) {
         showBox(alertBox, json?.message || 'No se pudo autenticar.');
@@ -120,12 +165,12 @@
 
       const data = json.data;
       if (json.isSuperAdmin) {
-        window.location.href = buildUrl('SuperAdmin/Index');
+        window.location.href = construirUrl('SuperAdmin/Index');
         return;
       }
 
       if (json.autoSeleccion) {
-        window.location.href = buildUrl('Home/Index');
+        window.location.href = construirUrl('Home/Index');
         return;
       }
 
@@ -134,34 +179,9 @@
         return;
       }
 
-      if (select) {
-        select.innerHTML = '';
-        data.empresas.forEach((c) => {
-          const option = document.createElement('option');
-          option.value = c.idEmpresa;
-          const estado = c.estadoSuscripcion ? ` (${c.estadoSuscripcion})` : '';
-          option.textContent = `${c.nombre}${estado}`;
-          option.dataset.nombre = c.nombre;
-          option.dataset.puedeOperar = String(c.puedeOperar || 0);
-          option.dataset.motivoBloqueo = c.motivoBloqueo || '';
-          option.disabled = Number(c.puedeOperar || 0) !== 1;
-          select.appendChild(option);
-        });
-
-        const primerHabilitado = Array.from(select.options).find((option) => !option.disabled && option.value);
-        if (primerHabilitado) {
-          select.value = primerHabilitado.value;
-        }
-      }
-
-      const habilitados = (data.empresas || []).filter((c) => Number(c.puedeOperar || 0) === 1);
-      if (habilitados.length === 0) {
-        const primerMotivo = (data.empresas || []).find((c) => c.motivoBloqueo)?.motivoBloqueo;
-        showBox(alertBox, primerMotivo || 'Tus empresas asignadas no tienen acceso operativo. Contacta al super administrador.');
+      if (!llenarSelectorEmpresa(data.empresas)) {
         return;
       }
-
-      selector?.classList.remove('d-none');
     });
 
     btn?.addEventListener('click', async () => {
@@ -181,13 +201,13 @@
         nombre: selected.dataset.nombre || selected.textContent
       };
 
-      const { ok, json } = await postJson(buildUrl('Auth/SeleccionarEmpresa'), payload);
+      const { ok, json } = await postJson('Auth/SeleccionarEmpresa', payload);
       if (!ok || !json?.success) {
         showBox(alertBox, json?.message || 'No se pudo seleccionar la empresa.');
         return;
       }
 
-      window.location.href = buildUrl('Home/Index');
+      window.location.href = construirUrl('Home/Index');
     });
   }
 
@@ -214,7 +234,7 @@
       }
 
       try {
-        const { json } = await postJson(buildUrl('Auth/SolicitarRecuperacion'), { email });
+        const { json } = await postJson('Auth/SolicitarRecuperacion', { email });
         showBox(okBox, json?.message || 'Si el correo existe, recibirás instrucciones para restablecer tu contraseña.');
       } catch {
         showBox(okBox, 'Si el correo existe, recibirás instrucciones para restablecer tu contraseña.');
@@ -262,7 +282,7 @@
         btn.textContent = 'Restableciendo...';
       }
 
-      const { ok, json } = await postJson(buildUrl('Auth/Restablecer'), { token, password });
+      const { ok, json } = await postJson('Auth/Restablecer', { token, password });
 
       if (!ok || !json || !json.success) {
         showBox(alertBox, json?.message || 'No se pudo restablecer la contraseña.');
@@ -275,7 +295,7 @@
 
       showBox(okBox, 'Contraseña restablecida. Serás redirigido al login...');
       window.setTimeout(() => {
-        window.location.href = buildUrl('Auth/Login');
+        window.location.href = construirUrl('Auth/Login');
       }, 1200);
     });
   }

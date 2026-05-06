@@ -86,7 +86,6 @@ public sealed class ProveedorController : Controller
             Telefono = input.Telefono,
             Email = input.Email,
             SitioWeb = input.SitioWeb,
-            Dominio = input.Dominio,
             Direccion = input.Direccion,
             Contacto = input.Contacto,
             Notas = input.Notas

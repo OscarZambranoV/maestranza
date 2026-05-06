@@ -58,7 +58,6 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
                 p.""Telefono"" AS Telefono,
                 p.""Email"" AS Email,
                 p.""SitioWeb"" AS SitioWeb,
-                p.""Dominio"" AS Dominio,
                 p.""Notas"" AS Notas
             FROM public.""Proveedor"" p
             WHERE p.""Id"" = @Id
@@ -143,12 +142,12 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
         const string sql = @"
             INSERT INTO public.""Proveedor"" (
                 ""TenantId"", ""Rut"", ""DigitoVerificador"", ""RazonSocial"", ""NombreFantasia"",
-                ""Giro"", ""TipoProveedor"", ""Email"", ""Telefono"", ""SitioWeb"", ""Dominio"", ""Notas"",
+                ""Giro"", ""TipoProveedor"", ""Email"", ""Telefono"", ""SitioWeb"", ""Notas"",
                 ""bHabilitado"", ""UsuarioCreacion""
             )
             VALUES (
                 @TenantId, @Rut, @DigitoVerificador, @RazonSocial, @NombreFantasia,
-                @Giro, @TipoProveedor, @Email, @Telefono, @SitioWeb, @Dominio, @Notas,
+                @Giro, @TipoProveedor, @Email, @Telefono, @SitioWeb, @Notas,
                 1, @UsuarioCreacion
             )
             RETURNING ""Id""";
@@ -173,7 +172,6 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
                 ""Email"" = @Email,
                 ""Telefono"" = @Telefono,
                 ""SitioWeb"" = @SitioWeb,
-                ""Dominio"" = @Dominio,
                 ""Notas"" = @Notas,
                 ""FechaModificacion"" = NOW(),
                 ""UsuarioModificacion"" = @UsuarioModificacion

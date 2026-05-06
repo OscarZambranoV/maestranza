@@ -33,7 +33,6 @@ public sealed class ProveedorInsertRow
     public string? Email { get; init; }
     public string? Telefono { get; init; }
     public string? SitioWeb { get; init; }
-    public string? Dominio { get; init; }
     public string? Notas { get; init; }
     public long UsuarioCreacion { get; init; }
 }
@@ -51,7 +50,6 @@ public sealed class ProveedorUpdateRow
     public string? Email { get; init; }
     public string? Telefono { get; init; }
     public string? SitioWeb { get; init; }
-    public string? Dominio { get; init; }
     public string? Notas { get; init; }
     public long UsuarioModificacion { get; init; }
 }

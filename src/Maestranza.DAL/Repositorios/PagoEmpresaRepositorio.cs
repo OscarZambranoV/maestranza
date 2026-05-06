@@ -10,6 +10,7 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
     private readonly IDbSession _session;
     private bool? _tenantCalendarioPagosExtendidoEnBd;
     private bool? _suscripcionTieneColCobroPrimerMesInmediato;
+    private bool? _suscripcionTieneLimiteUsuarios;
 
     public PagoEmpresaRepositorio(IDbSession session) =>
         _session = session;
@@ -65,6 +66,25 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
         return _suscripcionTieneColCobroPrimerMesInmediato.Value;
     }
 
+    private async Task<bool> SuscripcionTieneLimiteUsuariosAsync(CancellationToken cancellationToken)
+    {
+        if (_suscripcionTieneLimiteUsuarios.HasValue)
+        {
+            return _suscripcionTieneLimiteUsuarios.Value;
+        }
+
+        var ok = await PgTieneColumnaEnRelacion.RelacionTieneColumnaAsync(
+                _session.Connection!,
+                _session.Transaction,
+                "SuscripcionTenant",
+                "LimiteUsuarios",
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        _suscripcionTieneLimiteUsuarios = ok;
+        return ok;
+    }
+
     public async Task<IReadOnlyList<PagoEmpresaFacturaListDto>> ListarResumenTenantsActivosAsync(
         CancellationToken cancellationToken = default)
     {
@@ -86,6 +106,11 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
         var exprSusIniOuter = tieneIniCol
             ? @"(COALESCE(st.""CobroPrimerMesInmediato"", 0) <> 0)"
             : @"FALSE";
+
+        var tieneLimCol = await SuscripcionTieneLimiteUsuariosAsync(cancellationToken).ConfigureAwait(false);
+        var exprSusLimInner = tieneLimCol
+            ? @"x.""LimiteUsuarios"" AS ""LimiteUsuariosSuscripcion"""
+            : @"NULL::int AS ""LimiteUsuariosSuscripcion""";
 
         var sql = $@"
             SELECT
@@ -111,6 +136,10 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
                 {exprPlan} AS ""PlanPago"",
                 ({exprDia})::int AS ""DiaPagoDefault"",
                 ({exprMes})::int AS ""MesPagoDefault"",
+                CASE
+                    WHEN st.""Id"" IS NULL THEN NULL::date
+                    ELSE (st.""FechaInicio"" AT TIME ZONE 'UTC')::date
+                END AS ""FechaInicioSuscripcion"",
                 NULL::date AS ""FechaFactura"",
                 lp.""FechaVencimiento""::date AS ""FechaVencimiento"",
                 (lp.""FechaPago"" AT TIME ZONE 'UTC')::date AS ""FechaPago"",
@@ -135,7 +164,15 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
                 COALESCE(lp.""MetodoPago"", '') AS ""MetodoPago"",
                 COALESCE(lp.""Referencia"", '') AS ""NumeroComprobante"",
                 COALESCE(lp.""Notas"", '') AS ""Observacion"",
-                {exprSusIniOuter} AS ""CobroPrimerMesInmediato""
+                {exprSusIniOuter} AS ""CobroPrimerMesInmediato"",
+                st.""LimiteUsuariosSuscripcion"" AS ""LimiteUsuariosSuscripcion"",
+                (
+                    SELECT COUNT(*)::int
+                    FROM public.""Usuario"" u
+                    WHERE u.""TenantId"" = t.""Id""
+                      AND COALESCE(u.""bHabilitado"", 1) = 1
+                      AND COALESCE(u.""bEsSuperAdmin"", 0) = 0
+                ) AS ""UsuariosHabilitadosTenant""
             FROM public.""Tenant"" t
             LEFT JOIN LATERAL (
                 SELECT ranked.*
@@ -149,6 +186,7 @@ public sealed class PagoEmpresaRepositorio : IPagoEmpresaRepositorio
                         x.""FechaInicio"",
                         x.""FechaFin"",
                         x.""Estado"",
+                        {exprSusLimInner},
                         {exprSusIniInner},
                         ROW_NUMBER() OVER (ORDER BY x.""FechaInicio"" DESC NULLS LAST, x.""Id"" DESC) AS rn
                     FROM public.""SuscripcionTenant"" x

@@ -18,6 +18,8 @@ public static class InyeccionDependencias
         services.AddScoped<IClienteListaRepositorio, ClienteListaRepositorioNulo>();
         services.AddScoped<IOportunidadRepositorio, OportunidadRepositorioNulo>();
         services.AddScoped<IProveedorRepositorio, ProveedorRepositorioNulo>();
+        services.AddScoped<IClienteRepositorio, ClienteRepositorioNulo>();
+        services.AddScoped<ISuscripcionTenantEstadoRepositorio, SuscripcionTenantEstadoRepositorioNulo>();
         return services;
     }
 
@@ -40,7 +42,9 @@ public static class InyeccionDependencias
         services.AddScoped<IClienteListaRepositorio, ClienteListaRepositorio>();
         services.AddScoped<IOportunidadRepositorio, OportunidadRepositorio>();
         services.AddScoped<IProveedorRepositorio, ProveedorRepositorio>();
+        services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
         services.AddScoped<IPlanAdminRepositorio, PlanAdminRepositorio>();
+        services.AddScoped<ISuscripcionTenantEstadoRepositorio, SuscripcionTenantEstadoRepositorio>();
 
         services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
         return services;

@@ -18,6 +18,11 @@ public sealed class PlanAdminServicio : IPlanAdminServicio
     public Task<PlanSuscripcionListaDto?> ObtenerAsync(long idPlan, CancellationToken cancellationToken = default) =>
         idPlan <= 0 ? Task.FromResult<PlanSuscripcionListaDto?>(null) : _repo.ObtenerAsync(idPlan, cancellationToken);
 
+    public Task<PlanSuscripcionListaDto?> ObtenerActivoPorTextoPlanAsync(
+        string textoPlan,
+        CancellationToken cancellationToken = default) =>
+        _repo.ObtenerActivoPorTextoPlanAsync(textoPlan, cancellationToken);
+
     public async Task<ResultadoServicio<long>> GuardarAsync(
         PlanAdminGuardarSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -50,6 +55,12 @@ public sealed class PlanAdminServicio : IPlanAdminServicio
             return ResultadoServicio<long>.Fail("El monto de referencia no puede ser negativo.");
         }
 
+        if (solicitud.LimiteUsuariosReferencia.HasValue && solicitud.LimiteUsuariosReferencia.Value < 1)
+        {
+            return ResultadoServicio<long>.Fail(
+                "El cupo usuarios referencia debe ser mayor o igual a 1 cuando se especifica.");
+        }
+
         if (solicitud.Orden < 0 || solicitud.Orden > 999_999)
         {
             return ResultadoServicio<long>.Fail("El orden debe ser un valor entre 0 y 999999.");
@@ -77,6 +88,7 @@ public sealed class PlanAdminServicio : IPlanAdminServicio
                     titulo,
                     string.IsNullOrWhiteSpace(solicitud.Descripcion) ? null : solicitud.Descripcion.Trim(),
                     solicitud.MontoMensualReferencia,
+                    solicitud.LimiteUsuariosReferencia,
                     solicitud.Orden,
                     solicitud.Activo,
                     solicitud.UsuarioAccion),

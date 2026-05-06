@@ -13,6 +13,8 @@ public sealed class PlanAdminGuardarSolicitud
 
     public decimal MontoMensualReferencia { get; init; }
 
+    public int? LimiteUsuariosReferencia { get; init; }
+
     public int Orden { get; init; }
 
     public bool Activo { get; init; } = true;

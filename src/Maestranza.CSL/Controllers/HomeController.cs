@@ -28,7 +28,7 @@ public class HomeController : Controller
         var isSuperAdmin = HttpContext.Session.GetInt32(SessionKeys.IsSuperAdmin) == 1;
         if (!isSuperAdmin && !HttpContext.Session.GetInt32(SessionKeys.EmpresaId).HasValue)
         {
-            return RedirectToAction("Index", "Empresa");
+            return RedirectToAction("Login", "Auth");
         }
 
         var catalogo = await _productos.ObtenerCatalogoAsync(cancellationToken).ConfigureAwait(false);

@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using Maestranza.Compartido.Planes;
 using Maestranza.Compartido.Repositorios;
@@ -21,6 +22,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                 trim(p.""Titulo"") AS ""Titulo"",
                 p.""Descripcion"",
                 COALESCE(p.""MontoMensualReferencia"", 0)::numeric AS ""MontoMensualReferencia"",
+                p.""LimiteUsuariosReferencia"" AS ""LimiteUsuariosReferencia"",
                 COALESCE(p.""Orden"", 0)::int AS ""Orden"",
                 CASE WHEN COALESCE(p.""bHabilitado"", 1) = 1 THEN 1 ELSE 0 END AS ""Activo""
             FROM public.""PlanSuscripcion"" p
@@ -41,6 +43,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                 trim(p.""Titulo"") AS ""Titulo"",
                 p.""Descripcion"",
                 COALESCE(p.""MontoMensualReferencia"", 0)::numeric AS ""MontoMensualReferencia"",
+                p.""LimiteUsuariosReferencia"" AS ""LimiteUsuariosReferencia"",
                 COALESCE(p.""Orden"", 0)::int AS ""Orden"",
                 CASE WHEN COALESCE(p.""bHabilitado"", 1) = 1 THEN 1 ELSE 0 END AS ""Activo""
             FROM public.""PlanSuscripcion"" p
@@ -52,6 +55,40 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
             sql,
             new { Id = idPlan },
             _session.Transaction).ConfigureAwait(false);
+    }
+
+    public async Task<PlanSuscripcionListaDto?> ObtenerActivoPorTextoPlanAsync(
+        string textoPlan,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(textoPlan))
+        {
+            return null;
+        }
+
+        const string sql = @"
+            SELECT
+                p.""Id"",
+                trim(p.""Plan"") AS ""Plan"",
+                trim(p.""Titulo"") AS ""Titulo"",
+                p.""Descripcion"",
+                COALESCE(p.""MontoMensualReferencia"", 0)::numeric AS ""MontoMensualReferencia"",
+                p.""LimiteUsuariosReferencia"" AS ""LimiteUsuariosReferencia"",
+                COALESCE(p.""Orden"", 0)::int AS ""Orden"",
+                CASE WHEN COALESCE(p.""bHabilitado"", 1) = 1 THEN 1 ELSE 0 END AS ""Activo""
+            FROM public.""PlanSuscripcion"" p
+            WHERE COALESCE(p.""bHabilitado"", 1) = 1
+              AND lower(trim(p.""Plan"")) = lower(trim(@Texto))
+            ORDER BY COALESCE(p.""Orden"", 0), p.""Id""
+            LIMIT 1";
+
+        var cn = _session.Connection;
+        return await cn.QueryFirstOrDefaultAsync<PlanSuscripcionListaDto>(
+            new CommandDefinition(
+                sql,
+                new { Texto = textoPlan.Trim() },
+                _session.Transaction,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
     public async Task<long> GuardarAsync(PlanSuscripcionPersistenciaDto fila, CancellationToken cancellationToken = default)
@@ -69,6 +106,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                     ""Titulo"",
                     ""Descripcion"",
                     ""MontoMensualReferencia"",
+                    ""LimiteUsuariosReferencia"",
                     ""Orden"",
                     ""bHabilitado"",
                     ""FechaCreacion"",
@@ -80,6 +118,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                     @Titulo,
                     @Descripcion,
                     @MontoMensualReferencia,
+                    @LimiteUsuariosReferencia,
                     @Orden,
                     @bHabilitado,
                     now(),
@@ -96,6 +135,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                         Titulo = fila.Titulo.Trim(),
                         Descripcion = string.IsNullOrWhiteSpace(fila.Descripcion) ? null : fila.Descripcion.Trim(),
                         MontoMensualReferencia = fila.MontoMensualReferencia,
+                        LimiteUsuariosReferencia = fila.LimiteUsuariosReferencia,
                         Orden = fila.Orden,
                         bHabilitado = hab,
                         UsuarioCreacion = fila.UsuarioAccion,
@@ -111,6 +151,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                 ""Titulo"" = @Titulo,
                 ""Descripcion"" = @Descripcion,
                 ""MontoMensualReferencia"" = @MontoMensualReferencia,
+                ""LimiteUsuariosReferencia"" = @LimiteUsuariosReferencia,
                 ""Orden"" = @Orden,
                 ""bHabilitado"" = @bHabilitado,
                 ""FechaModificacion"" = now(),
@@ -127,6 +168,7 @@ public sealed class PlanAdminRepositorio : IPlanAdminRepositorio
                     Titulo = fila.Titulo.Trim(),
                     Descripcion = string.IsNullOrWhiteSpace(fila.Descripcion) ? null : fila.Descripcion.Trim(),
                     MontoMensualReferencia = fila.MontoMensualReferencia,
+                    LimiteUsuariosReferencia = fila.LimiteUsuariosReferencia,
                     Orden = fila.Orden,
                     bHabilitado = hab,
                     UsuarioModificacion = fila.UsuarioAccion,

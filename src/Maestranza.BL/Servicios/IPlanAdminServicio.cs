@@ -10,6 +10,10 @@ public interface IPlanAdminServicio
 
     Task<PlanSuscripcionListaDto?> ObtenerAsync(long idPlan, CancellationToken cancellationToken = default);
 
+    Task<PlanSuscripcionListaDto?> ObtenerActivoPorTextoPlanAsync(
+        string textoPlan,
+        CancellationToken cancellationToken = default);
+
     Task<ResultadoServicio<long>> GuardarAsync(PlanAdminGuardarSolicitud solicitud, CancellationToken cancellationToken = default);
 
     Task<ResultadoServicio<bool>> EliminarAsync(long idPlan, long usuarioAccion, CancellationToken cancellationToken = default);

@@ -1,3 +1,46 @@
+/* Densidad compacta: menos padding y tamaño base que el default de Bootstrap (sin cambiar de framework).
+   Bootstrap 5.3+ usa variables --bs-*; si faltaran en alguna copia vieja del CSS, el resto de reglas sigue ayudando. */
+:root {
+    --bs-body-font-size: 0.9375rem;
+    --bs-body-line-height: 1.43;
+    --bs-card-spacer-y: 0.6rem;
+    --bs-card-spacer-x: 0.85rem;
+    --bs-card-cap-padding-y: 0.45rem;
+    --bs-card-cap-padding-x: 0.85rem;
+    --bs-card-title-spacer-y: 0.4rem;
+    --bs-btn-padding-y: 0.3rem;
+    --bs-btn-padding-x: 0.65rem;
+    --bs-btn-font-size: 0.875rem;
+    --bs-btn-line-height: 1.43;
+    --bs-form-control-padding-y: 0.32rem;
+    --bs-form-control-padding-x: 0.58rem;
+    --bs-navbar-padding-y: 0.4rem;
+    --bs-pagination-padding-x: 0.4rem;
+    --bs-pagination-padding-y: 0.25rem;
+    --bs-table-cell-padding-y: 0.38rem;
+    --bs-table-cell-padding-x: 0.52rem;
+    --bs-modal-header-padding-y: 0.6rem;
+    --bs-modal-padding: 0.85rem;
+    --bs-gutter-x: 0.9rem;
+    --bs-gutter-y: 0.55rem;
+}
+
+body .main-wrapper .main-content {
+    padding-top: 1.1rem;
+    padding-bottom: 1.1rem;
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+}
+
+@media (min-width: 768px) {
+    body .main-wrapper .main-content {
+        padding: 1.35rem;
+    }
+}
+
+.public-layout main.main-content {
+    padding: 1.25rem !important;
+}
 /* Utilidades mínimas (reemplazo de clases Bootstrap puntuales en el layout) */
 .d-none {
     display: none !important;
@@ -55,8 +98,8 @@
 }
 
 .py-4 {
-    padding-top: 1.5rem !important;
-    padding-bottom: 1.5rem !important;
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
 }
 
 .container {

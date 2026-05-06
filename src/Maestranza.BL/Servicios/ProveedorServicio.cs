@@ -31,7 +31,6 @@ public sealed class ProveedorGuardarParametros
     public string? Telefono { get; init; }
     public string? Email { get; init; }
     public string? SitioWeb { get; init; }
-    public string? Dominio { get; init; }
     public string? Direccion { get; init; }
     public string? Contacto { get; init; }
     public string? Notas { get; init; }
@@ -78,7 +77,6 @@ public sealed class ProveedorServicio : IProveedorServicio
             Telefono = raw.Telefono,
             Email = raw.Email,
             SitioWeb = raw.SitioWeb,
-            Dominio = raw.Dominio,
             Direccion = parte.Direccion,
             Contacto = parte.Contacto,
             Notas = parte.NotasLibres
@@ -164,11 +162,6 @@ public sealed class ProveedorServicio : IProveedorServicio
         }
 
         var sitio = string.IsNullOrWhiteSpace(p.SitioWeb) ? null : p.SitioWeb.Trim();
-        var dominio = string.IsNullOrWhiteSpace(p.Dominio) ? null : p.Dominio.Trim();
-        if (dominio is { Length: > 180 })
-        {
-            return ResultadoServicio<long>.Fail("El dominio supera los 180 caracteres.");
-        }
 
         var direccion = string.IsNullOrWhiteSpace(p.Direccion) ? null : p.Direccion.Trim();
         var contacto = string.IsNullOrWhiteSpace(p.Contacto) ? null : p.Contacto.Trim();
@@ -222,7 +215,6 @@ public sealed class ProveedorServicio : IProveedorServicio
                     Email = mail,
                     Telefono = tel,
                     SitioWeb = sitio,
-                    Dominio = dominio,
                     Notas = fusionNotas,
                     UsuarioCreacion = p.UsuarioAccion
                 }, cancellationToken);
@@ -260,7 +252,6 @@ public sealed class ProveedorServicio : IProveedorServicio
                 Email = mail,
                 Telefono = tel,
                 SitioWeb = sitio,
-                Dominio = dominio,
                 Notas = fusionNotas,
                 UsuarioModificacion = p.UsuarioAccion
             }, cancellationToken);

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Maestranza.BL\Maestranza.BL.csproj" />
+    <ProjectReference Include="..\Maestranza.Compartido\Maestranza.Compartido.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -91,6 +91,7 @@ public sealed class PlanAdminController : Controller
                     Titulo = input.Titulo,
                     Descripcion = input.Descripcion,
                     MontoMensualReferencia = input.MontoMensualReferencia,
+                    LimiteUsuariosReferencia = input.LimiteUsuariosReferencia,
                     Orden = input.Orden,
                     Activo = input.Activo,
                     UsuarioAccion = usuarioAccion.Value,

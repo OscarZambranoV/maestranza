@@ -14,6 +14,9 @@ public sealed class PlanSuscripcionListaDto
 
     public decimal MontoMensualReferencia { get; set; }
 
+    /// <summary>Cupo típico en catálogo; NULL sin referencia contractual.</summary>
+    public int? LimiteUsuariosReferencia { get; set; }
+
     public int Orden { get; set; }
 
     /// <summary>1 activo catalogo visible, 0 inhabilitado.</summary>

@@ -1,206 +1,27 @@
 ﻿'use strict';
 
-const MZ_CSRF_COOKIE = 'XSRF-TOKEN';
-const MZ_CSRF_HEADER = 'X-CSRF-TOKEN';
-
-function mzBuildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = String(path || '').replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-}
-
-function construirUrl(path) {
-    return mzBuildUrl(path);
-}
-
-function obtenerCookieMZ(nombre) {
-    const cookie = document.cookie
-        .split(';')
-        .map((row) => row.trim())
-        .find((row) => row.startsWith(`${nombre}=`));
-    if (!cookie) return '';
-    return decodeURIComponent(cookie.substring(nombre.length + 1));
-}
-
-function mzHeadersCsrf(extra = {}) {
-    const token = obtenerCookieMZ(MZ_CSRF_COOKIE);
-    if (!token) return extra;
-    return { ...extra, [MZ_CSRF_HEADER]: token };
-}
-
-function manejarRespuestaNoAutorizada(response) {
-    if (!response) return false;
-    if (response.status === 401 || response.status === 440) {
-        window.location.href = mzBuildUrl('Auth/Login');
-        return true;
-    }
-    return false;
-}
-
-function mostrarLoadingPagoMZ(visible) {
-    const el = document.getElementById('divLoading');
-    if (!el) return;
-    el.style.display = visible ? 'flex' : 'none';
-}
-
-function mostrarLoading(visible) {
-    mostrarLoadingPagoMZ(!!visible);
-}
-
-function escapeHtmlGeneric(value) {
-    const div = document.createElement('div');
-    div.textContent = value ?? '';
-    return div.innerHTML;
-}
-
-function escapeAttrGeneric(value) {
-    return escapeHtmlGeneric(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function mostrarError(mensaje, titulo = 'Error') {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({ icon: 'error', title: titulo, text: mensaje, confirmButtonColor: '#2c5282' });
-    } else {
-        alert(`${titulo}: ${mensaje}`);
-    }
-}
-
-function mostrarExito(mensaje = 'Operacion realizada correctamente') {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: mensaje,
-            showConfirmButton: false,
-            timer: 1800
-        });
-    }
-}
-
-function confirmar(mensaje, titulo, callback) {
-    if (typeof Swal === 'undefined') {
-        if (confirm(mensaje)) callback?.();
-        return;
-    }
-    Swal.fire({
-        title: titulo,
-        html: mensaje,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#2c5282',
-        cancelButtonColor: '#e74c3c',
-        confirmButtonText: 'Confirmar',
-        cancelButtonText: 'Cancelar'
-    }).then((result) => {
-        if (result.isConfirmed && callback) callback();
-    });
-}
-
-async function fetchGetJsonSinLoading(url, callback) {
+function formatearMontoPagoLista(m) {
+    const n = Number(m ?? 0);
+    if (!Number.isFinite(n)) return '-';
     try {
-        const response = await fetch(construirUrl(url), {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        if (manejarRespuestaNoAutorizada(response)) return;
-
-        const contentType = (response.headers.get('content-type') || '').toLowerCase();
-        const bodyText = await response.text();
-
-        if (!response.ok) {
-            let extracted = '';
-            try {
-                if (contentType.includes('application/json')) {
-                    const j = JSON.parse(bodyText);
-                    const cand = [j.detail, j.title, j.message, j.error].find(
-                        (x) => x !== undefined && x !== null && String(x).trim() !== ''
-                    );
-                    if (cand !== undefined && cand !== null) {
-                        extracted = String(cand).trim();
-                    } else if (j.errors && typeof j.errors === 'object') {
-                        extracted = JSON.stringify(j.errors).slice(0, 400);
-                    }
-                }
-            } catch {
-                /* intentar texto / titulo HTML */
-            }
-            let msg = extracted;
-            if (!msg) {
-                const m = bodyText.match(/<title[^>]*>([^<]*)<\/title>/i);
-                if (m && m[1]) {
-                    msg = m[1].trim();
-                }
-            }
-            if (!msg) {
-                const plano = bodyText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-                if (plano.length > 0) {
-                    msg = plano.slice(0, 400) + (plano.length > 400 ? '...' : '');
-                }
-            }
-            if (!msg) {
-                msg = `HTTP ${response.status}${response.statusText ? ' ' + response.statusText : ''}`.trim();
-            }
-            throw new Error(msg);
-        }
-
-        if (!contentType.includes('application/json')) {
-            const plano = bodyText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            const detalle = plano ? plano.slice(0, 280) : 'cuerpo vacio o HTML';
-            throw new Error(`Se esperaba JSON; servidor envio: ${detalle}`);
-        }
-
-        const data = JSON.parse(bodyText);
-        if (callback) callback(data);
-    } catch (e) {
-        console.error(e);
-        const msj = e instanceof Error && e.message ? e.message : String(e);
-        mostrarError(msj, 'Error');
+        return `$${n.toLocaleString('es-CL', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    } catch {
+        return String(n);
     }
 }
 
-async function fetchPostJson(url, datos, callback, onFinally) {
-    try {
-        mostrarLoading(true);
-        const response = await fetch(construirUrl(url), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: mzHeadersCsrf({
-                'Content-Type': 'application/json',
-                Accept: 'application/json'
-            }),
-            body: JSON.stringify(datos)
-        });
-        if (manejarRespuestaNoAutorizada(response)) return;
-        const contentType = response.headers.get('content-type') || '';
-        const bodyText = await response.text();
-        if (!response.ok) {
-            let msg = `Error (${response.status})`;
-            try {
-                if (contentType.includes('application/json')) {
-                    const j = JSON.parse(bodyText);
-                    const cand = [j.detail, j.message, j.title, j.error].find(
-                        (x) => x !== undefined && x !== null && String(x).trim() !== ''
-                    );
-                    msg = cand !== undefined ? String(cand).trim() : msg;
-                }
-            } catch {
-                msg = bodyText || msg;
-            }
-            throw new Error(msg);
-        }
-        const data = contentType.includes('application/json') ? JSON.parse(bodyText) : null;
-        if (callback) callback(data);
-    } catch (e) {
-        console.error(e);
-        mostrarError(e?.message || 'Error al enviar datos al servidor');
-        if (callback) callback({ success: false, message: e?.message || 'Error de red' });
-    } finally {
-        if (typeof onFinally === 'function') onFinally();
-        mostrarLoading(false);
+function textoUsoCupoPagoEmpresa(item) {
+    const u = Number(item.usuariosHabilitadosTenant ?? item.UsuariosHabilitadosTenant ?? 0);
+    const rawLim = item.limiteUsuariosSuscripcion ?? item.LimiteUsuariosSuscripcion;
+    const uOk = Number.isFinite(u) ? u : 0;
+    if (rawLim === undefined || rawLim === null || rawLim === '') {
+        return `${uOk} · sin tope`;
     }
+    const l = Number(rawLim);
+    if (!Number.isFinite(l)) {
+        return `${uOk}`;
+    }
+    return `${uOk} / ${l}`;
 }
 
 var pagosEmpresaCache = [];
@@ -302,7 +123,7 @@ function pintarTablaPagosEmpresas(datos) {
     }
 
     if (!Array.isArray(datos) || datos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No hay empresas para el filtro seleccionado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No hay empresas para el filtro seleccionado.</td></tr>';
         return;
     }
 
@@ -318,6 +139,8 @@ function pintarTablaPagosEmpresas(datos) {
             <tr>
                 <td>${empresa}</td>
                 <td>${escapeHtmlGeneric(formatearPlanPago(item.planPago))}</td>
+                <td class="text-end">${escapeHtmlGeneric(formatearMontoPagoLista(item.monto))}</td>
+                <td class="text-end">${escapeHtmlGeneric(textoUsoCupoPagoEmpresa(item))}</td>
                 <td>${escapeHtmlGeneric(formatearDiaCobro(item))}</td>
                 <td>${formatearFechaPagoEmpresa(item.fechaCobroActual)}</td>
                 <td>${renderUltimoPago(item)}</td>
@@ -653,6 +476,14 @@ function renderEstadoCobro(item) {
         return '<span class="badge text-bg-success">Pago realizado</span>';
     }
 
+    if (item.estadoCobro === 'AL_DIA') {
+        const vence = formatearFechaPagoEmpresa(item.fechaCobroActual);
+        const alertaConfig = item.tienePlanActivo !== 1
+            ? '<div class="small text-danger mt-1">Falta plan activo</div>'
+            : '';
+        return `<span class="badge text-bg-secondary">Al día</span><div class="small text-muted mt-1">Vence el ${escapeHtmlGeneric(vence)}</div>${alertaConfig}`;
+    }
+
     const atraso = Number(item.diasAtraso || 0);
     const clase = atraso > 5 ? 'danger' : 'warning';
     const detalle = atraso > 0
@@ -675,7 +506,7 @@ function renderUltimoPago(item) {
 
 function actualizarResumenPagosEmpresa(datos) {
     const normalizados = (datos || []).map(normalizarPagoEmpresa);
-    const pendientes = normalizados.filter(x => x.estadoCobro !== 'PAGADO');
+    const pendientes = normalizados.filter(x => x.estadoCobro === 'PENDIENTE');
     const atrasados = pendientes.filter(x => Number(x.diasAtraso || 0) > 0);
     const realizados = normalizados.filter(x => x.estadoCobro === 'PAGADO');
     const montoPendiente = pendientes.reduce((total, item) => total + Number(item.monto || 0), 0);
@@ -694,11 +525,11 @@ function filtrarPagosEmpresa(datos) {
     }
 
     if (filtroEstadoPagoEmpresa === 'PENDIENTE') {
-        return normalizados.filter(x => x.estadoCobro !== 'PAGADO');
+        return normalizados.filter(x => x.estadoCobro === 'PENDIENTE');
     }
 
     if (filtroEstadoPagoEmpresa === 'ATRASADO') {
-        return normalizados.filter(x => x.estadoCobro !== 'PAGADO' && Number(x.diasAtraso || 0) > 0);
+        return normalizados.filter(x => x.estadoCobro === 'PENDIENTE' && Number(x.diasAtraso || 0) > 0);
     }
 
     return normalizados;
@@ -715,7 +546,7 @@ function actualizarBotonesFiltroPagoEmpresa() {
 function seleccionarPendientesHistorialPago() {
     document.querySelectorAll('.chk-pago-periodo').forEach(function (chk) {
         const item = buscarPeriodoHistorial(chk.dataset.idEmpresa, chk.value);
-        chk.checked = !!item && item.estadoCobro !== 'PAGADO';
+        chk.checked = !!item && item.estadoCobro === 'PENDIENTE';
     });
 }
 
@@ -769,12 +600,13 @@ function exportarResumenPagosEmpresa() {
             Empresa: item.nombreEmpresa,
             Codigo: item.codigoEmpresa,
             Modalidad: formatearPlanPago(item.planPago),
+            MontoPactado: item.monto,
+            UsoUsuarios: textoUsoCupoPagoEmpresa(item),
             DiaCobro: formatearDiaCobro(item),
             CobroActual: formatearFechaPagoEmpresa(item.fechaCobroActual),
             UltimoPago: item.fechaPago ? formatearFechaPagoEmpresa(item.fechaPago) : '',
             Estado: item.estadoCobro,
-            DiasAtraso: item.diasAtraso,
-            Monto: item.monto
+            DiasAtraso: item.diasAtraso
         };
     });
 
@@ -853,6 +685,14 @@ function normalizarPagoEmpresa(item) {
         diaPagoDefault: Number(obtenerValor(item, 'diaPagoDefault', 'DiaPagoDefault') || 5),
         mesPagoDefault: Number(obtenerValor(item, 'mesPagoDefault', 'MesPagoDefault') || 1),
         cobroPrimerMesInmediato: !!(obtenerValor(item, 'cobroPrimerMesInmediato', 'CobroPrimerMesInmediato')),
+        limiteUsuariosSuscripcion: (function () {
+            const v = obtenerValor(item, 'limiteUsuariosSuscripcion', 'LimiteUsuariosSuscripcion');
+            if (v === undefined || v === null) {
+                return null;
+            }
+            return v;
+        })(),
+        usuariosHabilitadosTenant: Number(obtenerValor(item, 'usuariosHabilitadosTenant', 'UsuariosHabilitadosTenant') || 0),
         fechaFactura: obtenerValor(item, 'fechaFactura', 'FechaFactura'),
         fechaVencimiento: obtenerValor(item, 'fechaVencimiento', 'FechaVencimiento'),
         fechaPago: obtenerValor(item, 'fechaPago', 'FechaPago'),

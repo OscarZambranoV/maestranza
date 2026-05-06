@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS public."PlanSuscripcion" (
     CONSTRAINT "PlanSuscripcion_bHabilitado_check" CHECK (("bHabilitado" = ANY (ARRAY[0, 1])))
 );
 
+ALTER TABLE public."PlanSuscripcion"
+    ADD COLUMN IF NOT EXISTS "LimiteUsuariosReferencia" integer;
+
 DROP INDEX IF EXISTS "UX_PlanSuscripcion_Codigo_Activo";
 
 CREATE UNIQUE INDEX IF NOT EXISTS "UX_PlanSuscripcion_Plan_Activo"
@@ -32,3 +35,8 @@ WHERE NOT EXISTS (
     WHERE lower(trim(ps."Plan"::text)) = 'standard'
       AND COALESCE(ps."bHabilitado", 1) = 1
 );
+
+UPDATE public."PlanSuscripcion"
+SET "LimiteUsuariosReferencia" = COALESCE("LimiteUsuariosReferencia", 50)
+WHERE lower(trim("Plan"::text)) = 'standard'
+  AND COALESCE("bHabilitado", 1) = 1;

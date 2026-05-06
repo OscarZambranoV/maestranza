@@ -85,6 +85,8 @@ app.Use(async (context, next) =>
 
 app.UseSession();
 
+app.UseMiddleware<ValidarSuscripcionEmpresaMiddleware>();
+
 app.UseAuthorization();
 
 app.MapControllerRoute(

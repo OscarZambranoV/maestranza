@@ -11,7 +11,6 @@ public sealed class ProveedorDetalleDto
     public string? Telefono { get; init; }
     public string? Email { get; init; }
     public string? SitioWeb { get; init; }
-    public string? Dominio { get; init; }
     public string? Direccion { get; init; }
     public string? Contacto { get; init; }
     public string? Notas { get; init; }

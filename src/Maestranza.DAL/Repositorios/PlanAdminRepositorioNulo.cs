@@ -13,6 +13,11 @@ public sealed class PlanAdminRepositorioNulo : IPlanAdminRepositorio
     public Task<PlanSuscripcionListaDto?> ObtenerAsync(long idPlan, CancellationToken cancellationToken = default) =>
         Task.FromResult<PlanSuscripcionListaDto?>(null);
 
+    public Task<PlanSuscripcionListaDto?> ObtenerActivoPorTextoPlanAsync(
+        string textoPlan,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<PlanSuscripcionListaDto?>(null);
+
     public Task<long> GuardarAsync(PlanSuscripcionPersistenciaDto fila, CancellationToken cancellationToken = default) =>
         Task.FromResult(0L);
 

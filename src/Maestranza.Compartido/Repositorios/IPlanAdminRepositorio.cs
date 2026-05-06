@@ -8,6 +8,7 @@ public sealed record PlanSuscripcionPersistenciaDto(
     string Titulo,
     string? Descripcion,
     decimal MontoMensualReferencia,
+    int? LimiteUsuariosReferencia,
     int Orden,
     bool Activo,
     long UsuarioAccion);
@@ -17,6 +18,11 @@ public interface IPlanAdminRepositorio
     Task<IReadOnlyList<PlanSuscripcionListaDto>> ListarAsync(CancellationToken cancellationToken = default);
 
     Task<PlanSuscripcionListaDto?> ObtenerAsync(long idPlan, CancellationToken cancellationToken = default);
+
+    /// <summary>Plan catálogo activo por texto igual a SuscripcionTenant.Plan.</summary>
+    Task<PlanSuscripcionListaDto?> ObtenerActivoPorTextoPlanAsync(
+        string textoPlan,
+        CancellationToken cancellationToken = default);
 
     Task<long> GuardarAsync(PlanSuscripcionPersistenciaDto fila, CancellationToken cancellationToken = default);
 

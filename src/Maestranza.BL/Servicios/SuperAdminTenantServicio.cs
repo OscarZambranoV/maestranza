@@ -8,10 +8,12 @@ namespace Maestranza.BL.Servicios;
 public sealed class SuperAdminTenantServicio : ISuperAdminTenantServicio
 {
     private readonly ITenantAltaRepositorio _repositorio;
+    private readonly IPlanAdminServicio _planes;
 
-    public SuperAdminTenantServicio(ITenantAltaRepositorio repositorio)
+    public SuperAdminTenantServicio(ITenantAltaRepositorio repositorio, IPlanAdminServicio planes)
     {
         _repositorio = repositorio;
+        _planes = planes;
     }
 
     public async Task<ResultadoServicio<TenantCreadoDto>> CrearTenantConAdministradorAsync(
@@ -126,10 +128,46 @@ public sealed class SuperAdminTenantServicio : ISuperAdminTenantServicio
 
         solicitud.AdminRut = string.IsNullOrWhiteSpace(solicitud.AdminRut) ? null : solicitud.AdminRut.Trim();
 
+        var planNombre = string.IsNullOrWhiteSpace(solicitud.PlanNombre)
+            ? "Standard"
+            : solicitud.PlanNombre.Trim();
+
+        if (planNombre.Length > 60)
+        {
+            return ResultadoServicio<TenantCreadoDto>.Fail("El nombre del plan no puede superar 60 caracteres.");
+        }
+
+        solicitud.PlanNombre = planNombre;
+
+        if (solicitud.LimiteUsuariosSuscripcion is int cupoManual && cupoManual < 1)
+        {
+            return ResultadoServicio<TenantCreadoDto>.Fail("El cupo de usuarios debe ser mayor o igual a 1.");
+        }
+
+        var planCatalogo = await _planes
+            .ObtenerActivoPorTextoPlanAsync(planNombre, CancellationToken.None)
+            .ConfigureAwait(false);
+
+        decimal montoMensual = solicitud.MontoMensualSuscripcion ?? planCatalogo?.MontoMensualReferencia ?? 0m;
+        if (montoMensual < 0 || montoMensual > 999_999_999_999.99m)
+        {
+            return ResultadoServicio<TenantCreadoDto>.Fail("El monto mensual pactado no es valido.");
+        }
+
+        var limiteSuscripcion =
+            solicitud.LimiteUsuariosSuscripcion ?? planCatalogo?.LimiteUsuariosReferencia;
+
         var slugFinal = SlugDesdeCodigo(solicitud.Codigo);
 
         var hash = BCrypt.Net.BCrypt.HashPassword(solicitud.AdminPassword);
-        var resultado = await _repositorio.CrearTenantConAdministradorAsync(solicitud, hash, slugFinal, actorUsuarioId)
+        var resultado = await _repositorio
+            .CrearTenantConAdministradorAsync(
+                solicitud,
+                hash,
+                slugFinal,
+                actorUsuarioId,
+                montoMensual,
+                limiteSuscripcion)
             .ConfigureAwait(false);
 
         if (!resultado.Exito || resultado.Error is not null)

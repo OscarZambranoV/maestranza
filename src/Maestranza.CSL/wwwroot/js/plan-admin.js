@@ -1,130 +1,5 @@
 'use strict';
 
-const MZ_CSRF_COOKIE = 'XSRF-TOKEN';
-const MZ_CSRF_HEADER = 'X-CSRF-TOKEN';
-
-function mzBuildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = String(path || '').replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-}
-
-function mzHeadersCsrf(extra = {}) {
-    const cookie = document.cookie
-        .split(';')
-        .map((row) => row.trim())
-        .find((row) => row.startsWith(`${MZ_CSRF_COOKIE}=`));
-    const token = cookie ? decodeURIComponent(cookie.substring(MZ_CSRF_COOKIE.length + 1)) : '';
-    if (!token) return extra;
-    return { ...extra, [MZ_CSRF_HEADER]: token };
-}
-
-function manejarRespuestaNoAutorizada(response) {
-    if (!response) return false;
-    if (response.status === 401 || response.status === 440) {
-        window.location.href = mzBuildUrl('Auth/Login');
-        return true;
-    }
-    return false;
-}
-
-function escapeHtmlPlanAdmin(value) {
-    const div = document.createElement('div');
-    div.textContent = value ?? '';
-    return div.innerHTML;
-}
-
-function mostrarError(mensaje, titulo = 'Error') {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({ icon: 'error', title: titulo, text: mensaje, confirmButtonColor: '#2c5282' });
-    } else {
-        alert(`${titulo}: ${mensaje}`);
-    }
-}
-
-function mostrarExito(mensaje) {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: mensaje || 'Listo',
-            showConfirmButton: false,
-            timer: 1800
-        });
-    }
-}
-
-function confirmar(mensaje, titulo, callback) {
-    if (typeof Swal === 'undefined') {
-        if (confirm(mensaje)) callback?.();
-        return;
-    }
-    Swal.fire({
-        title: titulo,
-        text: mensaje,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#2c5282',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Confirmar',
-        cancelButtonText: 'Cancelar'
-    }).then(function (r) {
-        if (r.isConfirmed && callback) callback();
-    });
-}
-
-async function fetchPostJsonPlanAdmin(url, datos, callback) {
-    try {
-        const response = await fetch(mzBuildUrl(url), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: mzHeadersCsrf({
-                'Content-Type': 'application/json',
-                Accept: 'application/json'
-            }),
-            body: JSON.stringify(datos)
-        });
-        if (manejarRespuestaNoAutorizada(response)) return;
-        const contentType = response.headers.get('content-type') || '';
-        const bodyText = await response.text();
-        let data = null;
-        if (contentType.includes('application/json') && bodyText) {
-            try {
-                data = JSON.parse(bodyText);
-            } catch {
-                data = null;
-            }
-        }
-
-        if (!response.ok) {
-            const msg =
-                (data && (data.message || data.title)) ||
-                bodyText ||
-                `Error (${response.status})`;
-            throw new Error(typeof msg === 'string' ? msg : 'Error del servidor');
-        }
-
-        if (callback) callback(data);
-    } catch (e) {
-        console.error(e);
-        mostrarError(e?.message || 'Error al enviar datos');
-        if (callback) callback({ success: false });
-    }
-}
-
-function get(id) {
-    const el = document.getElementById(id);
-    return el ? el.value : '';
-}
-
-function set(id, v) {
-    const el = document.getElementById(id);
-    if (el) el.value = v ?? '';
-}
-
 let modalPlan = null;
 let listaPlanesCache = [];
 
@@ -136,9 +11,28 @@ function normalizarPlan(raw) {
         titulo: r.titulo ?? r.Titulo ?? '',
         descripcion: r.descripcion || r.Descripcion || '',
         montoMensualReferencia: Number(r.montoMensualReferencia ?? r.MontoMensualReferencia ?? 0),
+        limiteUsuariosReferencia: (function () {
+            const v = r.limiteUsuariosReferencia ?? r.LimiteUsuariosReferencia;
+            if (v === undefined || v === null || v === '') {
+                return null;
+            }
+            const n = Number(v);
+            return Number.isFinite(n) ? n : null;
+        })(),
         orden: Number(r.orden ?? r.Orden ?? 0),
         activo: Number(r.activo ?? r.Activo ?? 1) === 1
     };
+}
+
+function formatoCupoCatalogo(raw) {
+    if (raw === null || raw === undefined || raw === '') {
+        return '<span class="text-muted">Sin tope</span>';
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) {
+        return '<span class="text-muted">Sin tope</span>';
+    }
+    return escapeHtmlGeneric(String(n));
 }
 
 function formatoMontoCl(monto) {
@@ -154,7 +48,10 @@ function formatoMontoCl(monto) {
 function listarPlanes() {
     fetch(mzBuildUrl('PlanAdmin/Listar'), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -183,24 +80,25 @@ function pintarTablaPlanes(datos) {
 
     if (!Array.isArray(datos) || datos.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="7" class="text-center text-muted py-4">No hay planes registrados. Ejecuta el script <code>sql/plan_suscripcion_catalogo.sql</code> en la base de datos.</td></tr>';
+            '<tr><td colspan="8" class="text-center text-muted py-4">No hay planes registrados. Ejecuta el script <code>sql/plan_suscripcion_catalogo.sql</code> en la base de datos.</td></tr>';
         return;
     }
 
     tbody.innerHTML = datos
         .map(function (raw) {
             const p = normalizarPlan(raw);
-            const desc = p.descripcion ? escapeHtmlPlanAdmin(p.descripcion) : '<span class="text-muted">-</span>';
+            const desc = p.descripcion ? escapeHtmlGeneric(p.descripcion) : '<span class="text-muted">-</span>';
             const activoBadge = p.activo
                 ? '<span class="badge bg-success">Si</span>'
                 : '<span class="badge bg-secondary">No</span>';
             return `
             <tr>
-                <td><span class="fw-semibold">${escapeHtmlPlanAdmin(p.plan)}</span></td>
-                <td>${escapeHtmlPlanAdmin(p.titulo || p.plan)}</td>
+                <td><span class="fw-semibold">${escapeHtmlGeneric(p.plan)}</span></td>
+                <td>${escapeHtmlGeneric(p.titulo || p.plan)}</td>
                 <td class="small">${desc}</td>
-                <td class="text-end">${escapeHtmlPlanAdmin(formatoMontoCl(p.montoMensualReferencia))}</td>
-                <td class="text-end">${escapeHtmlPlanAdmin(String(p.orden))}</td>
+                <td class="text-end">${escapeHtmlGeneric(formatoMontoCl(p.montoMensualReferencia))}</td>
+                <td class="text-end">${formatoCupoCatalogo(p.limiteUsuariosReferencia)}</td>
+                <td class="text-end">${escapeHtmlGeneric(String(p.orden))}</td>
                 <td>${activoBadge}</td>
                 <td class="text-end">
                     <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="editarPlan(${p.id})">Editar</button>
@@ -214,7 +112,7 @@ function pintarTablaPlanes(datos) {
         pageLength: 15,
         lengthChange: false,
         searching: true,
-        order: [[4, 'asc']],
+        order: [[5, 'asc']],
         language: {
             search: 'Buscar',
             zeroRecords: 'Sin resultados',
@@ -237,6 +135,7 @@ function abrirModalNuevoPlan() {
     set('descripcionPlan', '');
     set('montoPlan', '0');
     set('ordenPlan', '0');
+    set('limiteUsuariosRefPlan', '');
     const chk = document.getElementById('activoPlan');
     if (chk) chk.checked = true;
     const titulo = document.getElementById('modalPlanLabel');
@@ -249,7 +148,10 @@ function editarPlan(id) {
     if (planId <= 0) return;
     fetch(`${mzBuildUrl('PlanAdmin/Obtener')}?id=${planId}`, {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -267,6 +169,10 @@ function editarPlan(id) {
             set('tituloPlan', p.titulo || '');
             set('descripcionPlan', p.descripcion);
             set('montoPlan', String(p.montoMensualReferencia));
+            set(
+                'limiteUsuariosRefPlan',
+                p.limiteUsuariosReferencia !== null && p.limiteUsuariosReferencia !== undefined ? String(p.limiteUsuariosReferencia) : ''
+            );
             set('ordenPlan', String(p.orden));
             const chk = document.getElementById('activoPlan');
             if (chk) chk.checked = p.activo;
@@ -289,6 +195,12 @@ function guardarPlan() {
     const tituloVal = (get('tituloPlan') || '').trim();
     const monto = Number(get('montoPlan') || 0);
     const orden = Number(get('ordenPlan') || 0);
+    const limTxt = (get('limiteUsuariosRefPlan') || '').trim();
+    var limPayload = limTxt === '' ? null : parseInt(limTxt, 10);
+    if (limTxt !== '' && (!Number.isFinite(limPayload) || limPayload < 1)) {
+        mostrarError('El cupo referencia debe ser un entero mayor o igual a 1.');
+        return;
+    }
     const activo = document.getElementById('activoPlan') ? document.getElementById('activoPlan').checked : true;
 
     const payload = {
@@ -297,11 +209,12 @@ function guardarPlan() {
         titulo: tituloVal || null,
         descripcion: get('descripcionPlan') || null,
         montoMensualReferencia: Number.isFinite(monto) ? monto : 0,
+        limiteUsuariosReferencia: limTxt === '' ? null : limPayload,
         orden: Number.isFinite(orden) ? orden : 0,
         activo
     };
 
-    fetchPostJsonPlanAdmin('PlanAdmin/Guardar', payload, function (res) {
+    fetchPostJsonSinLoading('PlanAdmin/Guardar', payload, function (res) {
         if (!res || res.success !== true) {
             if (res && res.message) mostrarError(res.message);
             return;
@@ -319,7 +232,7 @@ function eliminarPlan(id) {
         'Se inhabilitara la fila en el catalogo. No podras eliminarla si alguna SuscripcionTenant sigue usando el mismo texto Plan.',
         'Eliminar plan',
         function () {
-            fetchPostJsonPlanAdmin(
+            fetchPostJsonSinLoading(
                 'PlanAdmin/Eliminar',
                 { idPlan: planId },
                 function (res) {

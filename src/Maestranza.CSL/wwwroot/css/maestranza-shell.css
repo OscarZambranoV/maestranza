@@ -51,19 +51,19 @@
 }
 
 html {
-    font-size: 14px;
+    font-size: 13px;
     scroll-behavior: smooth;
 }
 
 @media (min-width: 768px) {
     html {
-        font-size: 15px;
+        font-size: 13.5px;
     }
 }
 
 @media (min-width: 1200px) {
     html {
-        font-size: 16px;
+        font-size: 14px;
     }
 }
 
@@ -98,6 +98,7 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 0;
     margin-left: var(--sidebar-width);
     transition: margin-left var(--transition);
 }
@@ -711,6 +712,8 @@ body {
 
 .main-content {
     flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
     padding: 1.5rem;
 }
 
@@ -718,6 +721,52 @@ body {
     .main-content {
         padding: 2rem;
     }
+}
+
+/* Tablas / DataTables con muchas columnas: scroll en el área del card sin ensanchar el layout flex */
+.main-content > .container,
+.main-content > .container-fluid {
+    min-width: 0;
+}
+
+.card .card-body {
+    min-width: 0;
+}
+
+.card-body > .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+.card-body > .table-responsive > .dataTables_wrapper {
+    max-width: 100%;
+}
+
+/* Si DataTables queda pegado directo al card-body (sin .table-responsive) */
+.card-body > .dataTables_wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.card-body > .table-responsive::-webkit-scrollbar {
+    height: 8px;
+}
+
+.card-body > .table-responsive::-webkit-scrollbar-thumb {
+    background: rgba(30, 58, 95, 0.25);
+    border-radius: 4px;
+}
+
+.modal-body > .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+.modal-body > .table-responsive > .dataTables_wrapper {
+    max-width: 100%;
 }
 
 .main-footer {

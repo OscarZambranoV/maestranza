@@ -1,38 +1,4 @@
 (() => {
-  function buildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = path.replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-  }
-
-  function obtenerCookie(nombre) {
-    const cookie = document.cookie
-      .split(';')
-      .map((row) => row.trim())
-      .find((row) => row.startsWith(`${nombre}=`));
-
-    if (!cookie) {
-      return '';
-    }
-
-    return decodeURIComponent(cookie.substring(nombre.length + 1));
-  }
-
-  function headersCsrf(baseHeaders = {}) {
-    const token = obtenerCookie('XSRF-TOKEN');
-    if (!token) {
-      return baseHeaders;
-    }
-
-    return {
-      ...baseHeaders,
-      'X-CSRF-TOKEN': token,
-    };
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
     const opciones = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
     const fecha = new Date().toLocaleDateString('es-CL', opciones);
@@ -59,14 +25,14 @@
     if (logoutLink) {
       logoutLink.addEventListener('click', async (e) => {
         e.preventDefault();
-        await fetch(buildUrl('Auth/Logout'), {
+        await fetch(construirUrl('Auth/Logout'), {
           method: 'POST',
           credentials: 'same-origin',
-          headers: headersCsrf({
+          headers: obtenerHeadersConCsrf({
             Accept: 'application/json',
           }),
         });
-        window.location.href = buildUrl('Auth/Login');
+        window.location.href = construirUrl('Auth/Login');
       });
     }
   });

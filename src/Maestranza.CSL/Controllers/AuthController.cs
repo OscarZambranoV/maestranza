@@ -25,9 +25,27 @@ public sealed class AuthController : Controller
     [HttpGet]
     public IActionResult Login()
     {
-        if (HttpContext.Session.GetInt32(SessionKeys.UserId).HasValue)
+        var flashSuscripcion = HttpContext.Session.GetString(SessionKeys.SuscripcionFlashMessage);
+        if (!string.IsNullOrWhiteSpace(flashSuscripcion))
         {
-            return RedirectToAction("Index", "Empresa");
+            ViewData["SuscripcionMensaje"] = flashSuscripcion.Trim();
+            HttpContext.Session.Remove(SessionKeys.SuscripcionFlashMessage);
+        }
+
+        var userId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (userId.HasValue)
+        {
+            if (HttpContext.Session.GetInt32(SessionKeys.IsSuperAdmin) == 1)
+            {
+                return RedirectToAction("Index", "Empresa");
+            }
+
+            if (HttpContext.Session.GetInt32(SessionKeys.EmpresaId).HasValue)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
+            ViewData["SoloSeleccionEmpresa"] = true;
         }
 
         return View();

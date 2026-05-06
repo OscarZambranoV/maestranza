@@ -7,6 +7,9 @@ namespace Maestranza.BL.Servicios;
 
 public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
 {
+    /// <summary>Hasta el día anterior al vencimiento no es pendiente; desde el día de vencimiento sí (0 días de atraso ese mismo día).</summary>
+    private const string EstadoCobroAlDia = "AL_DIA";
+
     private readonly IPagoEmpresaRepositorio _repositorio;
 
     public PagoEmpresaServicio(IPagoEmpresaRepositorio repositorio) =>
@@ -202,7 +205,9 @@ public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
 
         var diaPago = item.DiaPagoDefault is >= 1 and <= 31 ? item.DiaPagoDefault : 5;
         var mesPago = item.MesPagoDefault is >= 1 and <= 12 ? item.MesPagoDefault : 1;
-        var fechaCobro = CalcularFechaCobroActual(plan, diaPago, mesPago, hoy);
+        // Misma regla de calendario que ConstruirCalendarioCobros (historial): no usar solo el mes calendario
+        // si el primer periodo facturable es posterior (p. ej. alta en junio no debe mostrar mayo vencido).
+        var fechaCobro = CalcularFechaCobroVigenteResumen(plan, diaPago, mesPago, hoy, item.FechaInicioSuscripcion, item.CobroPrimerMesInmediato);
         item.PlanPago = plan;
 
         var pagoCubrePeriodo = string.Equals(item.EstadoPago, "PAGADA", StringComparison.OrdinalIgnoreCase)
@@ -210,10 +215,88 @@ public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
             && item.Periodo.Value == fechaCobro
             && item.FechaPago.HasValue;
 
-        item.FechaCobroActual = fechaCobro;
-        item.EstadoCobro = pagoCubrePeriodo ? "PAGADO" : "PENDIENTE";
-        item.DiasAtraso = pagoCubrePeriodo ? 0 : Math.Max(0, hoy.DayNumber - fechaCobro.DayNumber);
+        AsignarEstadoCobroSegunVencimiento(item, hoy, fechaCobro, pagoCubrePeriodo);
         item.Periodo = fechaCobro;
+    }
+
+    private static void AsignarEstadoCobroSegunVencimiento(
+        PagoEmpresaFacturaListDto item,
+        DateOnly hoy,
+        DateOnly fechaVencimiento,
+        bool pagoCubrePeriodo)
+    {
+        item.FechaCobroActual = fechaVencimiento;
+
+        if (pagoCubrePeriodo)
+        {
+            item.EstadoCobro = "PAGADO";
+            item.DiasAtraso = 0;
+            return;
+        }
+
+        // Hasta la víspera del vencimiento no es "pendiente"; desde el día de vencimiento sí (con 0 días de atraso ese mismo día).
+        if (hoy < fechaVencimiento)
+        {
+            item.EstadoCobro = EstadoCobroAlDia;
+            item.DiasAtraso = 0;
+            return;
+        }
+
+        item.EstadoCobro = "PENDIENTE";
+        item.DiasAtraso = Math.Max(0, hoy.DayNumber - fechaVencimiento.DayNumber);
+    }
+
+    /// <summary>
+    /// Periodo vigente para el panel: ultimo vencimiento &lt;= hoy si existe; si todos son futuros en el año, el próximo del calendario.
+    /// Replica la construcción de meses del historial (mensual + FechaInicioSuscripcion).
+    /// </summary>
+    private static DateOnly CalcularFechaCobroVigenteResumen(
+        string plan,
+        int diaPago,
+        int mesPago,
+        DateOnly hoy,
+        DateOnly? fechaInicioSuscripcion,
+        bool cobroPrimerMesInmediato)
+    {
+        if (plan == "ANUAL")
+        {
+            return CalcularFechaCobroActual(plan, diaPago, mesPago, hoy);
+        }
+
+        var lista = ConstruirPeriodosMensual(hoy.Year, diaPago, fechaInicioSuscripcion, cobroPrimerMesInmediato);
+        var elegido = ElegirFechaVencimientoVigenteDesdeLista(lista, hoy);
+        if (elegido != default)
+        {
+            return elegido;
+        }
+
+        lista = ConstruirPeriodosMensual(hoy.Year - 1, diaPago, fechaInicioSuscripcion, cobroPrimerMesInmediato);
+        elegido = ElegirFechaVencimientoVigenteDesdeLista(lista, hoy);
+        if (elegido != default)
+        {
+            return elegido;
+        }
+
+        return CalcularFechaCobroActual(plan, diaPago, mesPago, hoy);
+    }
+
+    private static DateOnly ElegirFechaVencimientoVigenteDesdeLista(IReadOnlyList<DateOnly> periodos, DateOnly hoy)
+    {
+        if (periodos.Count == 0)
+        {
+            return default;
+        }
+
+        var ordenados = periodos.OrderBy(static x => x).ToArray();
+        for (var i = ordenados.Length - 1; i >= 0; i--)
+        {
+            if (ordenados[i] <= hoy)
+            {
+                return ordenados[i];
+            }
+        }
+
+        return ordenados[0];
     }
 
     private static IReadOnlyList<PagoEmpresaFacturaListDto> ConstruirCalendarioCobros(IReadOnlyList<PagoEmpresaFacturaListDto> datos, int anio)
@@ -279,9 +362,7 @@ public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
         var pagoCubrePeriodo = string.Equals(item.EstadoPago, "PAGADA", StringComparison.OrdinalIgnoreCase)
             && item.FechaPago.HasValue;
 
-        item.FechaCobroActual = fechaCobro;
-        item.EstadoCobro = pagoCubrePeriodo ? "PAGADO" : "PENDIENTE";
-        item.DiasAtraso = pagoCubrePeriodo ? 0 : Math.Max(0, hoy.DayNumber - fechaCobro.DayNumber);
+        AsignarEstadoCobroSegunVencimiento(item, hoy, fechaCobro, pagoCubrePeriodo);
     }
 
     private static DateOnly CalcularFechaCobroActual(string planPago, int diaPago, int mesPago, DateOnly hoy)
@@ -385,6 +466,8 @@ public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
             MesPagoDefault = item.MesPagoDefault,
             FechaInicioSuscripcion = item.FechaInicioSuscripcion,
             CobroPrimerMesInmediato = item.CobroPrimerMesInmediato,
+            LimiteUsuariosSuscripcion = item.LimiteUsuariosSuscripcion,
+            UsuariosHabilitadosTenant = item.UsuariosHabilitadosTenant,
         };
     }
 
@@ -404,6 +487,8 @@ public sealed class PagoEmpresaServicio : IPagoEmpresaServicio
             MesPagoDefault = item.MesPagoDefault,
             FechaInicioSuscripcion = item.FechaInicioSuscripcion,
             CobroPrimerMesInmediato = item.CobroPrimerMesInmediato,
+            LimiteUsuariosSuscripcion = item.LimiteUsuariosSuscripcion,
+            UsuariosHabilitadosTenant = item.UsuariosHabilitadosTenant,
             FechaPago = item.FechaPago,
             Periodo = item.Periodo,
             MetodoPago = item.MetodoPago,

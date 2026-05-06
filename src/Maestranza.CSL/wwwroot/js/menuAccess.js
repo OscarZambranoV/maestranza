@@ -10,22 +10,13 @@
       return;
     }
 
-    function buildUrl(path) {
-      const hdf = document.getElementById('hdfOculto');
-      let raiz = hdf ? hdf.value : '';
-      raiz = raiz.replace(/^\/+|\/+$/g, '');
-      path = path.replace(/^\/+/, '');
-      const base = `${window.location.protocol}//${window.location.host}`;
-      return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-    }
-
     try {
-      const response = await fetch(buildUrl('Auth/Menu'), {
+      const response = await fetch(construirUrl('Auth/Menu'), {
         credentials: 'same-origin',
-        headers: {
+        headers: obtenerHeadersConCsrf({
           Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
-        },
+        }),
       });
 
       if (!response.ok) {

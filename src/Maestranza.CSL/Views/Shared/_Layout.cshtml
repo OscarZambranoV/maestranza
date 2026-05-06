@@ -27,10 +27,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="has-empresa-context" content="@(showEmpresaContext ? "true" : "false")" />
     <title>@ViewData["Title"] - Maestranza</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@mdi/font@7.4.47/css/materialdesignicons.min.css" />
+    <link rel="stylesheet" href="~/css/fonts-plus-jakarta.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/mdi/css/materialdesignicons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/maestranza-shell.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/layout-overrides.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
@@ -341,7 +340,9 @@
     }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/js/Generic.js" asp-append-version="true"></script>
     <script src="~/js/maestranza-layout.js" asp-append-version="true"></script>
     @if (Context.Session.GetInt32(SessionKeys.UserId).HasValue)
     {

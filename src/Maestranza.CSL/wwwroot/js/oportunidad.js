@@ -1,71 +1,8 @@
 'use strict';
 
-const MZ_CSRF_COOKIE = 'XSRF-TOKEN';
-const MZ_CSRF_HEADER = 'X-CSRF-TOKEN';
-
-function mzBuildUrl(path) {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = String(path || '').replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-}
-
-function mzHeadersCsrf(extra = {}) {
-    const cookie = document.cookie
-        .split(';')
-        .map((row) => row.trim())
-        .find((row) => row.startsWith(`${MZ_CSRF_COOKIE}=`));
-    const token = cookie ? decodeURIComponent(cookie.substring(MZ_CSRF_COOKIE.length + 1)) : '';
-    if (!token) return extra;
-    return { ...extra, [MZ_CSRF_HEADER]: token };
-}
-
-function manejarRespuestaNoAutorizada(response) {
-    if (!response) return false;
-    if (response.status === 401 || response.status === 440) {
-        window.location.href = mzBuildUrl('Auth/Login');
-        return true;
-    }
-    return false;
-}
-
-function escapeHtmlGeneric(value) {
-    const div = document.createElement('div');
-    div.textContent = value ?? '';
-    return div.innerHTML;
-}
-
-function mostrarError(mensaje, titulo = 'Error') {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({ icon: 'error', title: titulo, text: mensaje, confirmButtonColor: '#2c5282' });
-    } else {
-        alert(`${titulo}: ${mensaje}`);
-    }
-}
-
-function mostrarExito(mensaje) {
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: mensaje || 'Operacion realizada',
-            showConfirmButton: false,
-            timer: 1800
-        });
-    }
-}
-
-function get(id) {
-    const el = document.getElementById(id);
-    return el ? el.value : '';
-}
-
-function set(id, v) {
-    const el = document.getElementById(id);
-    if (el) el.value = v ?? '';
-}
+let modalOportunidad = null;
+let listaClientesCache = [];
+let listaOrigenesCache = [];
 
 function toInputDate(d) {
     if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
@@ -85,10 +22,6 @@ function formatearFechaHora(iso) {
     }
 }
 
-let modalOportunidad = null;
-let listaClientesCache = [];
-let listaOrigenesCache = [];
-
 function recalcularFechaEntregaOportunidad() {
     const fechaInicio = get('fechaEstimadaInicio');
     const plazo = parseInt(get('plazoEjecucionDiasHabiles') || '0', 10);
@@ -104,7 +37,7 @@ function recalcularFechaEntregaOportunidad() {
         mzBuildUrl(
             `Oportunidad/CalcularFechaEntrega?fechaInicio=${encodeURIComponent(fechaInicio)}&plazoDiasHabiles=${plazo}`
         ),
-        { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }
+        { credentials: 'same-origin', headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }) }
     )
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -167,7 +100,7 @@ function cargarCatalogos(callback) {
 
     fetch(mzBuildUrl('Oportunidad/ListarClientes'), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -186,7 +119,7 @@ function cargarCatalogos(callback) {
 
     fetch(mzBuildUrl('Oportunidad/ListarOrigenes'), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -226,7 +159,7 @@ function renderTablaOportunidades(filas) {
 function refrescarListado() {
     fetch(mzBuildUrl('Oportunidad/Listar'), {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
     })
         .then(function (r) {
             if (manejarRespuestaNoAutorizada(r)) return null;
@@ -330,7 +263,7 @@ function guardarOportunidad() {
     fetch(mzBuildUrl('Oportunidad/Guardar'), {
         method: 'POST',
         credentials: 'same-origin',
-        headers: mzHeadersCsrf({ Accept: 'application/json' }),
+        headers: obtenerHeadersConCsrf({ Accept: 'application/json' }),
         body: formData
     })
         .then(async function (response) {

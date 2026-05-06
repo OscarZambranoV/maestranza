@@ -17,23 +17,6 @@
 
   let empresasCache = [];
 
-  const escapeHtml = (value) => {
-    const div = document.createElement('div');
-    div.textContent = value ?? '';
-    return div.innerHTML;
-  };
-
-  const escapeAttr = (value) => escapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-  const buildUrl = (path) => {
-    const hdf = document.getElementById('hdfOculto');
-    let raiz = hdf ? hdf.value : '';
-    raiz = raiz.replace(/^\/+|\/+$/g, '');
-    path = path.replace(/^\/+/, '');
-    const base = `${window.location.protocol}//${window.location.host}`;
-    return raiz ? `${base}/${raiz}/${path}` : `${base}/${path}`;
-  };
-
   const resolveLogoUrl = (url) => {
     if (!url) {
       return '';
@@ -41,10 +24,7 @@
     if (/^https?:\/\//i.test(url)) {
       return url;
     }
-    if (url.startsWith('/')) {
-      return buildUrl(url);
-    }
-    return buildUrl(`/${url}`);
+    return construirUrl(String(url).replace(/^\/+/, ''));
   };
 
   const openModal = () => {
@@ -61,13 +41,16 @@
 
   const cargarEmpresas = async () => {
     try {
-      const response = await fetch(buildUrl('Auth/Empresas'), {
+      const response = await fetch(construirUrl('Auth/Empresas'), {
         credentials: 'same-origin',
-        headers: {
+        headers: obtenerHeadersConCsrf({
           Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
-        },
+        }),
       });
+      if (manejarRespuestaNoAutorizada(response)) {
+        return;
+      }
       if (!response.ok) {
         return;
       }
@@ -103,11 +86,11 @@
       .map(
         (c) => `
         <tr>
-          <td>${c.logoUrl ? `<img src="${escapeAttr(resolveLogoUrl(c.logoUrl))}" alt="Logo" class="empresa-switcher-logo" />` : '<span class="empresa-switcher-logo-placeholder"><i class="mdi mdi-office-building"></i></span>'}</td>
-          <td>${escapeHtml(c.codigo || '')}</td>
-          <td>${escapeHtml(c.nombre || '')}</td>
+          <td>${c.logoUrl ? `<img src="${escapeAttrGeneric(resolveLogoUrl(c.logoUrl))}" alt="Logo" class="empresa-switcher-logo" />` : '<span class="empresa-switcher-logo-placeholder"><i class="mdi mdi-office-building"></i></span>'}</td>
+          <td>${escapeHtmlGeneric(c.codigo || '')}</td>
+          <td>${escapeHtmlGeneric(c.nombre || '')}</td>
           <td class="text-end">
-            <button type="button" class="btn btn-primary btn-sm" data-id="${escapeAttr(String(c.idEmpresa))}">Entrar</button>
+            <button type="button" class="btn btn-primary btn-sm" data-id="${escapeAttrGeneric(String(c.idEmpresa))}">Entrar</button>
           </td>
         </tr>`
       )
@@ -125,16 +108,20 @@
       nombre: empresa.nombre,
     };
 
-    const response = await fetch(buildUrl('Auth/SeleccionarEmpresa'), {
+    const response = await fetch(construirUrl('Auth/SeleccionarEmpresa'), {
       method: 'POST',
-      headers: {
+      headers: obtenerHeadersConCsrf({
         'Content-Type': 'application/json',
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-      },
+      }),
       credentials: 'same-origin',
       body: JSON.stringify(payload),
     });
+
+    if (manejarRespuestaNoAutorizada(response)) {
+      return;
+    }
 
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success) {
@@ -148,7 +135,7 @@
       return;
     }
 
-    window.location.href = buildUrl('Home/Index');
+    window.location.href = construirUrl('Home/Index');
   };
 
   if (btnCambiar) {

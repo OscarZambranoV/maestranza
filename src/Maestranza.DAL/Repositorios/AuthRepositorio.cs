@@ -67,9 +67,9 @@ public sealed class AuthRepositorio : IAuthRepositorio
                     CASE
                         WHEN s.""Id"" IS NULL THEN 'Sin suscripcion asignada al tenant.'
                         WHEN COALESCE(s.""bHabilitado"", 1) <> 1 THEN 'Suscripcion deshabilitada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Suscripcion pausada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Suscripcion suspendida.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripcion cancelada.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Servicio pausado, póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Servicio suspendido por falta de pago u otro incumplimiento; póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripción cancelada. Póngase en contacto con nubihost.cl.'
                         WHEN s.""FechaFin"" IS NOT NULL AND s.""FechaFin"" < CURRENT_TIMESTAMP THEN 'Suscripcion vencida.'
                         WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'ACTIVA'
                              AND NOT (
@@ -127,9 +127,9 @@ public sealed class AuthRepositorio : IAuthRepositorio
                     CASE
                         WHEN s.""Id"" IS NULL THEN 'Sin suscripcion asignada al tenant.'
                         WHEN COALESCE(s.""bHabilitado"", 1) <> 1 THEN 'Suscripcion deshabilitada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Suscripcion pausada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Suscripcion suspendida.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripcion cancelada.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Servicio pausado, póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Servicio suspendido por falta de pago u otro incumplimiento; póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripción cancelada. Póngase en contacto con nubihost.cl.'
                         WHEN s.""FechaFin"" IS NOT NULL AND s.""FechaFin"" < CURRENT_TIMESTAMP THEN 'Suscripcion vencida.'
                         ELSE NULL
                     END AS motivo_bloqueo
@@ -179,9 +179,9 @@ public sealed class AuthRepositorio : IAuthRepositorio
                     CASE
                         WHEN s.""Id"" IS NULL THEN 'Sin suscripcion asignada al tenant.'
                         WHEN COALESCE(s.""bHabilitado"", 1) <> 1 THEN 'Suscripcion deshabilitada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Suscripcion pausada.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Suscripcion suspendida.'
-                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripcion cancelada.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'PAUSADA' THEN 'Servicio pausado, póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'SUSPENDIDA' THEN 'Servicio suspendido por falta de pago u otro incumplimiento; póngase en contacto con nubihost.cl.'
+                        WHEN UPPER(TRIM(COALESCE(s.""Estado"", ''))) = 'CANCELADA' THEN 'Suscripción cancelada. Póngase en contacto con nubihost.cl.'
                         WHEN s.""FechaFin"" IS NOT NULL AND s.""FechaFin"" < CURRENT_TIMESTAMP THEN 'Suscripcion vencida.'
                         ELSE NULL
                     END AS motivo_bloqueo

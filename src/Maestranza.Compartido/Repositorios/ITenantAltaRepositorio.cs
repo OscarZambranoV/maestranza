@@ -9,5 +9,7 @@ public interface ITenantAltaRepositorio
         TenantAltaSolicitud solicitud,
         string passwordHash,
         string slugFinal,
-        long actorUsuarioId);
+        long actorUsuarioId,
+        decimal montoMensualSuscripcion,
+        int? limiteUsuariosSuscripcion);
 }

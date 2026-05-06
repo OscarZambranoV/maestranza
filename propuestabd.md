@@ -70,23 +70,21 @@
 - `SegmentoComercial` (libre)
 - `Email` (corporativo)
 - `Telefono`
-- `SitioWeb` (opcional)
-- `Dominio` (libre, sin validación)
-- `Notas`
+- `SitioWeb` (opcional; URL completa o dominio corporativo — **único campo** para presencia web)
+- `Notas` (sin línea «Dirección:» desde la UI modular; texto libre y/o contacto mediante plantilla legacy `Contacto:` / notas cuando aplique BL)
 
 **Descartados**: `LimiteCredito`, `DiasPago` (los lleva contabilidad aparte).
 
 ### `DireccionCliente` (N por cliente)
 - `ClienteId`
 - `TipoDireccion` (`Facturacion` / `Despacho` / `Obra` / `CasaMatriz` / `Otra`)
-- `Etiqueta` (libre)
 - `Calle`, `Numero`, `Departamento`
 - `Region`, `Comuna` *(varchar; **no** son tablas de BD, vienen de constantes del proyecto)*
 - `Pais` (default `'Chile'`)
-- `CodigoPostal`
-- `Latitud`, `Longitud` (opcionales)
 - `bEsPrincipal` (1/0)
 - `Notas`
+
+> **UI Composer (Clientes)** admite varias direcciones por cliente; región y comuna se capturan como **texto** (varchar), coherente con este bloque. Las direcciones se persisten sólo en `DireccionCliente`, no como línea "Dirección:" en las notas del cliente.
 
 ### `ContactoCliente` (N por cliente)
 - `ClienteId`
@@ -105,16 +103,14 @@
 - `Giro`
 - `TipoProveedor` (`Materiales` / `Subcontrato` / `Servicios` / `Mixto`)
 - `Email`, `Telefono`
-- `SitioWeb` (opcional)
-- `Dominio` (libre)
+- `SitioWeb` (opcional; URL o dominio — **único campo** para presencia web)
 - `Notas`
 
 ### `DireccionProveedor` (N por proveedor)
 - `ProveedorId`
 - `TipoDireccion` (`Facturacion` / `Despacho` / `Bodega` / `CasaMatriz` / `Otra`)
-- `Etiqueta`, `Calle`, `Numero`, `Departamento`
-- `Region`, `Comuna`, `Pais`, `CodigoPostal`
-- `Latitud`, `Longitud` (opcionales)
+- `Calle`, `Numero`, `Departamento`
+- `Region`, `Comuna`, `Pais`
 - `bEsPrincipal` (1/0)
 - `Notas`
 
@@ -133,10 +129,19 @@
 > del Super Admin para administrar la facturación de la plataforma a cada
 > empresa.
 
+> **Cupo de usuarios y precio (carga en servidor)**  
+> Una empresa pequeña (p. ej. ~30 personas con acceso al sistema) ejerce mucha
+> menos presión sobre autenticación, consultas y almacenamiento que una con
+> cientos de usuarios activos. Por eso el modelo relaciona explícitamente un
+> **límite contractual de usuarios** con la suscripción: el **`MontoMensual`**
+> puede (y debe poder) diferir entre tenants según ese cupo y el plan elegido,
+> aún usando el mismo nombre de plan base. La BL valida contra el cupo al habilitar nuevos usuarios del tenant salvo política especial acordada (Super Admin).
+
 ### `SuscripcionTenant` ⚑ (global, apunta al `Tenant`)
 - `TenantId` (FK al tenant)
 - `Plan` (Standard / Pro / Enterprise — definible; texto libre alineado con el valor comercial registrado en el catálogo `PlanSuscripcion` cuando se use ese catálogo en la aplicación)
-- `MontoMensual`
+- `LimiteUsuarios` (INTEGER nullable; máximo de **usuarios de ese tenant habilitados** que pueden tener acceso operativo; cuenta filas `Usuario` del tenant con `bHabilitado = 1` y contexto válido para login estándar, excluyendo Super Admin. **`NULL`** = sin tope contractual acordado en BD, uso típico de contratos Enterprise o migraciones; el Super Admin negocia el precio vía `MontoMensual` y vigilancia manual si aplica)
+- `MontoMensual` (debe poder reflejar el precio pactado por plan + cupo; dos empresas con el mismo `Plan` pueden pagar montos distintos si tienen cupos de usuarios diferentes)
 - `Moneda` (default `'CLP'`)
 - `FechaInicio`, `FechaFin` (NULL si vigente)
 - `DiaCobro` (1–28)
@@ -162,6 +167,12 @@
 > de su tenant. Si está en `Pausada`, `Suspendida` o `Cancelada`, no se
 > emite JWT y se devuelve un código de error con el mensaje configurado.
 > Excepción: el Super Admin nunca queda bloqueado.
+
+> **Cupo de usuarios** (BL, no obliga nueva tabla):
+> Si `LimiteUsuarios` **no es** `NULL` y ya se alcanzó el máximo de usuarios
+> habilitados del tenant conforme al criterio acordado arriba, no se permite
+> **habilitar** otro usuario (alta nueva o rehabilitación) hasta aumentar cupo y
+> ajustar `MontoMensual`/`Notas`, o crear excepción documentada solo con rol Super Admin si el producto lo permite.
 
 ### `PagoSuscripcion` ⚑ (global)
 - `TenantId`
@@ -194,8 +205,20 @@
 - `Titulo` (etiqueta para listados/UI; puede repetir `Plan` o ampliarlo)
 - `Descripcion` (opcional)
 - `MontoMensualReferencia` (referencia orientativa para nuevas suscripciones;
-  la suscripción vigente sigue usando `SuscripcionTenant.MontoMensual`)
+  la suscripción vigente sigue usando `SuscripcionTenant.MontoMensual`; el precio
+  final por empresa suele combinarse con el cupo de usuarios contratado)
+- `LimiteUsuariosReferencia` (INTEGER nullable; cupo típico asociado a ese SKU en
+  el catálogo, ej. 30 / 100 / 500; se copia como valor **inicial** a
+  `SuscripcionTenant.LimiteUsuarios` en el alta estándar, rectificable por el Super Admin
+  antes de firmar cobro; **`NULL`** = el catálogo no fija cupo por defecto y se define solo en cada `SuscripcionTenant`)
 - `Orden` (orden de presentación en listados)
+>
+> Si se venden varios cupos con el mismo nombre comercial (“Standard para 30
+> usuarios” vs “Standard para 500”), en implementación hay que evitar conflicto en
+> el catálogo: o bien **`Plan`** distingue el SKU (`Standard`, `Standard_500`, …),
+> o bien el índice único en BD pasa a ser **compuesto** sobre (`Plan`,
+> `LimiteUsuariosReferencia`). Quien ejecute DDL lo deja explicitado en scripts.
+>
 > Columnas estándar del dominio: `bHabilitado`, `FechaCreacion`, `UsuarioCreacion`,
 > `FechaModificacion`, `UsuarioModificacion`.
 
@@ -346,12 +369,11 @@ Identidad:
 - `Giro`
 - `Slug` (único; referencia interna por ahora; podría usarse a futuro como subdominio)
 - `LogoUrl` (opcional)
-- `Dominio` (libre; pertenece a la empresa, no al contacto)
 
 Contacto comercial principal:
 - `EmailContacto`
 - `Telefono`
-- `SitioWeb` (opcional)
+- `SitioWeb` (opcional; URL o dominio corporativo — **único campo** para presencia web del tenant)
 
 Contacto técnico (responsable interno del sistema):
 - `ContactoTecnicoNombre`
@@ -377,12 +399,9 @@ direcciones de despacho/ODT diferentes.
 
 - `TenantId`
 - `TipoDireccion` (`Facturacion` / `CasaMatriz` / `Sucursal` / `ODT` / `Otra`)
-- `Etiqueta` (libre, ej: "Planta Quilicura")
 - `Calle`, `Numero`, `Departamento`
 - `Region`, `Comuna` *(varchar; constantes del proyecto, no tablas BD)*
 - `Pais` (default `'Chile'`)
-- `CodigoPostal`
-- `Latitud`, `Longitud` (opcionales)
 - `bEsPrincipal` (1/0; solo una principal por tenant)
 - `Notas`
 
@@ -3477,7 +3496,7 @@ No auditar por defecto:
 - **Sin integración SII / sin portal cliente** por ahora. `FacturaCliente`
   queda preparada con metadata DTE nullable para una integración SII futura,
   pero el MVP no emite ni consulta documentos tributarios electrónicos.
-- **Pagos plataforma**: tablas globales `SuscripcionTenant` + `PagoSuscripcion`; catálogo opcional `PlanSuscripcion` alineado a `SuscripcionTenant.Plan`.
+- **Pagos plataforma**: tablas globales `SuscripcionTenant` + `PagoSuscripcion`; catálogo `PlanSuscripcion` alineado a `SuscripcionTenant.Plan`, con **`LimiteUsuariosReferencia`** y **`MontoMensualReferencia`** para precios diferenciados según tamaño/cupo de usuarios (proxy de carga en servidor frente al mismo nombre de plan).
 - **Pagos proyecto**: resumen consolidado en `Proyecto`; pagos simples en
   `FacturaCliente`; sin tabla hija `PagoFacturaCliente` por ahora.
 - **Suscripción pausable**: estado `Pausada` + bloqueo de login con mensaje
@@ -3489,7 +3508,7 @@ No auditar por defecto:
 - **Roles editables** por el admin del tenant via UI (selecciona permisos y scopes).
 - **Tenant**: una sola UI/paleta de colores para toda la plataforma (no se personaliza por tenant).
 - **Direcciones del tenant en N:N** (`DireccionTenant`) por casa matriz / sucursales / ODT.
-- **`Dominio`** vive en el nivel empresa (Tenant, Cliente, Proveedor), no a nivel de contacto.
+- **`SitioWeb`** concentra la presencia web en Tenant, Cliente y Proveedor (URL o dominio); no hay columna `Dominio` aparte.
 - **Máquinas = recurso interno, sin tarifa cobrable**: las máquinas no
   son `TipoLinea` cotizable y `MachineUsage` no genera
   `ReferenciaPresupuesto`. Su costo (depreciación, energía,

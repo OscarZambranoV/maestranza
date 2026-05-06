@@ -17,6 +17,8 @@ La **fuente de verdad del modelo de datos de este repo** es:
 
 - `sql/schema.sql` (dump / esquema actual de `bdFast`).
 
+Para **negocio y reglas funcionales ya acordadas** (suscripción/pagos por tenant, estados Activa/Pausada/Suspendida/Cancelada, bloqueo de acceso cuando no pagan, cupos por plan, pagos recurrentes): consultar **`propuestabd.md`** en la raíz del workspace y alinear comportamiento cuando el esquema en `schema.sql` lo soporte.
+
 Los repositorios de MaestranzaBeta pueden servir de **plantilla de consultas SQL y capas**, pero **las tablas y columnas deben cuadrar con `schema.sql`**. Si hay divergencia (p. ej. nombres PascalCase vs snake_case), prevalece **`sql/schema.sql`** y se ajusta el código o se documenta la migración pendiente.
 
 ---
@@ -56,22 +58,26 @@ Si se incorpora otro modelo de BD (todo snake_case), debe **reflejarse en `schem
 
 ## Frontend
 
-- **Vue.js** como capa de UI (componentes, estado reactivo).
-- **Conservar la lógica comportamental de Generic.js** (no es obligatorio copiar el archivo línea a línea): encapsular en **módulos/composables** equivalentes:
-  - construcción de URL base (análogo a `hdfOculto` / raíz de app),
-  - `fetch` GET/POST JSON con manejo de 401 y extracción de errores,
-  - headers CSRF si el backend los exige,
-  - integración de tablas con DataTables,
-  - mensajes con SweetAlert (éxito / error / confirmación).
+**Stack acordado (Maestranza.CSL):** aplicación **Razor (.cshtml) + Bootstrap 5** (CSS/utilidades/componentes como modales/tooltips donde aplique), **jQuery**, **JavaScript en módulos por pantalla** bajo `wwwroot/js/` y **`Generic.js`** como capa única para utilidades compartidas.
+
+### Patrones obligatorios
+
+- **`Generic.js`**: construcción de URL (`construirUrl` / `hdfOculto`), `fetch` GET/POST con credenciales, **headers CSRF**, manejo de **401 / redirección a login**, extracción de errores coherente con el backend, **`mostrarError` / confirmaciones / éxito** con **SweetAlert** donde ya se use ese patrón.
+- **Nuevos módulos JS**: sin duplicar URL/CSRF/escape/HTML; llamar helpers de `Generic.js` ya expuestos (p. ej. `fetchPostJson`, `fetchPostJsonSinLoading`, `escapeHtmlGeneric`, `llenarCombo`, etc.).
+- **DataTables**: integración actual **Bootstrap 5** (CSS/JS locales en `wwwroot/lib/datatables`).
+- **Dependencias frontend**: sirven desde **`wwwroot/lib/`** (archivos en el repo). No **CDN** ni **npm** nuevo salvo pedido explícito del solicitante por nombre.
 
 ### Librerías JavaScript permitidas (por defecto)
 
-Solo las que el proyecto ya use o que el solicitante autorice explícitamente:
+Solo las que el proyecto ya use o las que el solicitante autorice **nombrándolas**:
 
-- **DataTables.js** (y compatibles con Bootstrap/Vue según decisión del solicitante).
-- **SweetAlert** (v2 según proyecto de referencia, salvo instrucción distinta).
+- **Bootstrap** 5.x, **jQuery**, **DataTables**, **SweetAlert** (serie 11 / v2 compat según archivo del proyecto).
 
-**No instalar paquetes npm, librerías nuevas CDN ni tooling adicional sin que el usuario lo pida por nombre.** Si algo es necesario, proponerlo en texto y esperar confirmación.
+**No instalar paquetes npm, tooling de bundler SPA ni otros frameworks frontend sin autorización explícita.** Si algo es necesario, proponerlo en texto y esperar confirmación.
+
+### Opcional / futuro
+
+**Vue.js** u otro SPA **no forma parte del stack estándar** de este workspace hasta nueva decisión documentada aquí y en Cursor Rules; si cambia la dirección técnica, actualizar esta sección y las reglas del proyecto antes de refactorizar pantallas.
 
 ---
 
@@ -96,4 +102,4 @@ Solo las que el proyecto ya use o que el solicitante autorice explícitamente:
 - ColegioControl: `C:\Users\Oscar\Desktop\ColegioControl` (ej. `CSL\wwwroot\js\Generic.js`, módulos `*.js` por entidad).
 - MaestranzaBeta: `C:\Users\Oscar\Desktop\MaestranzaBeta` (ej. `DAL\Repositories`, `DAL\Infrastructure`).
 
-Actualizar este `agent.md` cuando cambien restricciones de librerías, decisión SPA vs servidor, o convenciones de rutas/API.
+Actualizar este `agent.md` cuando cambien restricciones de librerías, decisión SPA vs servidor (hoy **server-rendered Razor + Bootstrap**), o convenciones de rutas/API. Las reglas persistentes para el agente viven también en `.cursor/rules/*.mdc` (ver proyecto).

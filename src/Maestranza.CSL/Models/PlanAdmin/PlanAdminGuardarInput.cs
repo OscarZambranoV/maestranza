@@ -20,6 +20,9 @@ public sealed class PlanAdminGuardarInput
     [Range(0, 999_999_999_999.99)]
     public decimal MontoMensualReferencia { get; set; }
 
+    /// <summary>Cupo opcional (&gt;=1). NULL si no aplica referencia por usuario.</summary>
+    public int? LimiteUsuariosReferencia { get; set; }
+
     [Range(0, 999_999)]
     public int Orden { get; set; }
 

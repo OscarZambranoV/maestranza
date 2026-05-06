@@ -10,17 +10,37 @@ namespace Maestranza.DAL.Repositorios;
 public sealed class TenantAltaRepositorio : ITenantAltaRepositorio
 {
     private readonly IDbSession _session;
+    private bool? _suscripcionTieneLimiteUsuarios;
 
     public TenantAltaRepositorio(IDbSession session)
     {
         _session = session;
     }
 
+    private async Task<bool> SuscripcionTieneColumnaLimiteUsuariosAsync()
+    {
+        if (_suscripcionTieneLimiteUsuarios.HasValue)
+        {
+            return _suscripcionTieneLimiteUsuarios.Value;
+        }
+
+        _suscripcionTieneLimiteUsuarios = await PgTieneColumnaEnRelacion.RelacionTieneColumnaAsync(
+                _session.Connection,
+                _session.Transaction,
+                "SuscripcionTenant",
+                "LimiteUsuarios")
+            .ConfigureAwait(false);
+
+        return _suscripcionTieneLimiteUsuarios.Value;
+    }
+
     public async Task<TenantAltaOperacionResultado> CrearTenantConAdministradorAsync(
         TenantAltaSolicitud solicitud,
         string passwordHash,
         string slugFinal,
-        long actorUsuarioId)
+        long actorUsuarioId,
+        decimal montoMensualSuscripcion,
+        int? limiteUsuariosSuscripcion)
     {
         var cn = _session.Connection;
         var startedLocalTransaction = false;
@@ -94,23 +114,70 @@ public sealed class TenantAltaRepositorio : ITenantAltaRepositorio
                 planNombre = planNombre[..60];
             }
 
-            const string insertSub = @"
-                INSERT INTO public.""SuscripcionTenant"" (
-                    ""TenantId"", ""Plan"", ""MontoMensual"", ""Moneda"", ""Estado"",
-                    ""DiaCobro"", ""bHabilitado"", ""UsuarioCreacion""
-                )
-                VALUES (
-                    @TenantId,
-                    @Plan,
-                    0,
-                    'CLP',
-                    'Activa',
-                    1,
-                    1,
-                    @UsuarioCreacion
-                )";
+            var tieneLimCol = await SuscripcionTieneColumnaLimiteUsuariosAsync().ConfigureAwait(false);
 
-            await cn.ExecuteAsync(insertSub, new { TenantId = idTenant, Plan = planNombre, UsuarioCreacion = actorUsuarioId }, tr);
+            if (tieneLimCol)
+            {
+                const string insertSubLim = @"
+                    INSERT INTO public.""SuscripcionTenant"" (
+                        ""TenantId"", ""Plan"", ""MontoMensual"", ""Moneda"", ""Estado"",
+                        ""DiaCobro"", ""LimiteUsuarios"", ""bHabilitado"", ""UsuarioCreacion""
+                    )
+                    VALUES (
+                        @TenantId,
+                        @Plan,
+                        @MontoMensual,
+                        'CLP',
+                        'Activa',
+                        1,
+                        @LimiteUsuarios,
+                        1,
+                        @UsuarioCreacion
+                    )";
+
+                await cn.ExecuteAsync(
+                        insertSubLim,
+                        new
+                        {
+                            TenantId = idTenant,
+                            Plan = planNombre,
+                            MontoMensual = montoMensualSuscripcion,
+                            LimiteUsuarios = limiteUsuariosSuscripcion,
+                            UsuarioCreacion = actorUsuarioId,
+                        },
+                        tr)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                const string insertSub = @"
+                    INSERT INTO public.""SuscripcionTenant"" (
+                        ""TenantId"", ""Plan"", ""MontoMensual"", ""Moneda"", ""Estado"",
+                        ""DiaCobro"", ""bHabilitado"", ""UsuarioCreacion""
+                    )
+                    VALUES (
+                        @TenantId,
+                        @Plan,
+                        @MontoMensual,
+                        'CLP',
+                        'Activa',
+                        1,
+                        1,
+                        @UsuarioCreacion
+                    )";
+
+                await cn.ExecuteAsync(
+                        insertSub,
+                        new
+                        {
+                            TenantId = idTenant,
+                            Plan = planNombre,
+                            MontoMensual = montoMensualSuscripcion,
+                            UsuarioCreacion = actorUsuarioId,
+                        },
+                        tr)
+                    .ConfigureAwait(false);
+            }
 
             long idRolAdministrador;
 

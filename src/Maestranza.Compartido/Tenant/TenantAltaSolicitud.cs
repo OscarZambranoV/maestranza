@@ -36,4 +36,10 @@ public sealed class TenantAltaSolicitud
 
     /// <summary>Nombre del plan en SuscripcionTenant (p. ej. Standard).</summary>
     public string? PlanNombre { get; set; }
+
+    /// <summary>Monto mensual pactado para la suscripcion; si viene null la BL puede tomar MontoMensualReferencia del catalogo PlanSuscripcion.</summary>
+    public decimal? MontoMensualSuscripcion { get; set; }
+
+    /// <summary>Cupo maximo de usuarios tenant habilitados; si viene null la BL puede tomar LimiteUsuariosReferencia del catalogo.</summary>
+    public int? LimiteUsuariosSuscripcion { get; set; }
 }

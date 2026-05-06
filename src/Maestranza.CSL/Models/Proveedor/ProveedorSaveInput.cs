@@ -33,9 +33,6 @@ public sealed class ProveedorSaveInput
     [StringLength(2000)]
     public string? SitioWeb { get; set; }
 
-    [StringLength(180)]
-    public string? Dominio { get; set; }
-
     [StringLength(2000)]
     public string? Direccion { get; set; }
 
