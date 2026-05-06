@@ -28,31 +28,18 @@ function asegurarCatalogoGeoChile(okCallback) {
         return;
     }
 
-    fetch(mzBuildUrl('Geo/ChileRegiones'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) {
-                throw new Error('__sesionAuth');
-            }
-            if (!r.ok) {
-                throw new Error('HTTP ' + r.status);
-            }
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        'Geo/ChileRegiones',
+        function (data) {
             chileRegionesComunasCache = Array.isArray(data) ? data : [];
             okCallback(chileRegionesComunasCache);
-        })
-        .catch(function (e) {
-            if (e && e.message === '__sesionAuth') {
-                return;
-            }
-            mostrarError('No se pudo cargar el catálogo de regiones y comunas.');
+        },
+        function () {
+            mostrarError('No se pudo cargar el catalogo de regiones y comunas.');
             chileRegionesComunasCache = [];
             okCallback([]);
-        });
+        }
+    );
 }
 
 function nuevoTempIdDir() {
@@ -407,25 +394,20 @@ function formatoTipoClienteEtiqueta(tipo) {
 }
 
 function listarClientes() {
-    fetch(mzBuildUrl('Cliente/Listar'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (datos) {
+    fetchGetJsonSinLoading(
+        'Cliente/Listar',
+        function (datos) {
             listaClientesCache = Array.isArray(datos) ? datos : [];
             pintarTablaClientes(listaClientesCache);
-        })
-        .catch(function () {
+        },
+        function () {
             const body = document.getElementById('tablaClientesBody');
             if (body) {
                 body.innerHTML =
                     '<tr><td colspan="7" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
             }
-        });
+        }
+    );
 }
 
 function pintarTablaClientes(datos) {
@@ -515,44 +497,34 @@ function cargarClienteEnFormulario(data) {
 }
 
 function editarCliente(id) {
-    fetch(mzBuildUrl(`Cliente/Obtener?id=${encodeURIComponent(id)}`), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        `Cliente/Obtener?id=${encodeURIComponent(id)}`,
+        function (data) {
             if (!data || !data.idCliente) {
                 mostrarError('No se encontro el cliente.');
                 return;
             }
             cargarClienteEnFormulario(data);
             modalCliente?.show();
-        })
-        .catch(function () {
+        },
+        function () {
             mostrarError('No se pudo cargar el cliente.');
-        });
+        }
+    );
 }
 
 function recargarClienteAbierto(idCliente) {
-    fetch(mzBuildUrl(`Cliente/Obtener?id=${encodeURIComponent(idCliente)}`), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        `Cliente/Obtener?id=${encodeURIComponent(idCliente)}`,
+        function (data) {
             if (data && data.idCliente) {
                 cargarClienteEnFormulario(data);
             }
-        })
-        .catch(function () {
+        },
+        function () {
             /* silencioso */
-        });
+        }
+    );
 }
 
 function ejecutarEliminacionesDireccionesSecuencial(idCliente, ids, indice, onTerminoOk, onErrorMsg) {

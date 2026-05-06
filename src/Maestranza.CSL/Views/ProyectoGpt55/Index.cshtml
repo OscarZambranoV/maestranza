@@ -1,0 +1,334 @@
+@{
+    ViewData["Title"] = "Proyectos GPT 5.5";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
+    <style>
+        .proyecto-gpt-shell {
+            min-height: calc(100vh - 180px);
+        }
+
+        .proyecto-gpt-toolbar {
+            border-bottom: 1px solid var(--border-color, #e2e8f0);
+            padding-bottom: .75rem;
+        }
+
+        .proyecto-gpt-board {
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: .5rem;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        .proyecto-gpt-list-area {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color, #e2e8f0);
+        }
+
+        .proyecto-gpt-flow-area {
+            display: grid;
+            grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+            min-height: 440px;
+        }
+
+        .proyecto-gpt-phases {
+            border-right: 1px solid var(--border-color, #e2e8f0);
+            background: #f8fafc;
+            padding: .75rem;
+        }
+
+        .proyecto-gpt-detail {
+            padding: 1rem;
+            min-width: 0;
+        }
+
+        .fase-gpt-item {
+            border: 1px solid transparent;
+            border-radius: .45rem;
+            padding: .65rem .7rem;
+            margin-bottom: .45rem;
+            background: transparent;
+            cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+
+        .fase-gpt-item:hover {
+            background: #fff;
+            border-color: #dbe3ef;
+        }
+
+        .fase-gpt-item.active {
+            background: #fff;
+            border-color: var(--bs-primary, #2c5282);
+            box-shadow: inset 3px 0 0 var(--bs-primary, #2c5282);
+        }
+
+        .fase-gpt-item.no-aplica {
+            opacity: .7;
+        }
+
+        .fase-gpt-title {
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+            font-weight: 700;
+            font-size: .9rem;
+        }
+
+        .fase-gpt-summary {
+            display: block;
+            color: #64748b;
+            font-size: .74rem;
+            margin-top: .15rem;
+            line-height: 1.25;
+        }
+
+        .gpt-status-badge {
+            min-width: 2.25rem;
+            text-align: center;
+            font-size: .68rem;
+        }
+
+        .gpt-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: .75rem;
+            margin-bottom: .9rem;
+        }
+
+        .gpt-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: .75rem;
+            margin-bottom: .9rem;
+        }
+
+        .gpt-kpi {
+            border: 1px solid #e2e8f0;
+            border-radius: .45rem;
+            padding: .65rem;
+            background: #f8fafc;
+            min-height: 72px;
+        }
+
+        .gpt-kpi-label {
+            font-size: .72rem;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .gpt-kpi-value {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: .2rem;
+        }
+
+        .gpt-mini-table th {
+            color: #64748b;
+            font-size: .72rem;
+            text-transform: uppercase;
+        }
+
+        .gpt-empty-state {
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .nav-tabs .nav-link {
+            white-space: nowrap;
+        }
+
+        @@media (max-width: 991.98px) {
+            .proyecto-gpt-flow-area {
+                grid-template-columns: 1fr;
+            }
+
+            .proyecto-gpt-phases {
+                border-right: 0;
+                border-bottom: 1px solid var(--border-color, #e2e8f0);
+            }
+
+            .gpt-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .gpt-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+}
+
+<section class="container-fluid py-3 proyecto-gpt-shell" id="proyectoGpt55Page" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3 proyecto-gpt-toolbar">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-folder-star-outline"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Proyectos GPT 5.5</h1>
+                <p class="text-muted mb-0 small">Flujo comercial y operativo unificado.</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-success" id="btnGptIniciarPropuesta">
+                <i class="mdi mdi-file-document-plus-outline"></i>
+                <span>Iniciar con propuesta</span>
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btnGptIniciarDirecto">
+                <i class="mdi mdi-clipboard-arrow-right-outline"></i>
+                <span>Directo</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="proyecto-gpt-board">
+        <div class="proyecto-gpt-list-area">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0" id="tablaProyectoGpt55">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Codigo</th>
+                            <th>Titulo</th>
+                            <th>Cliente</th>
+                            <th>Origen</th>
+                            <th>Fase actual</th>
+                            <th>Inicio</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaProyectoGpt55Body">
+                        <tr><td colspan="7" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="proyecto-gpt-flow-area">
+            <aside class="proyecto-gpt-phases">
+                <div class="small fw-semibold text-muted text-uppercase mb-2">Fases</div>
+                <div id="listaFasesGpt55">
+                    <div class="text-muted small py-3">Seleccione un flujo.</div>
+                </div>
+            </aside>
+
+            <section class="proyecto-gpt-detail" id="panelDetalleFaseGpt55">
+                <div class="gpt-empty-state">
+                    <div>
+                        <i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i>
+                        <span>Seleccione un flujo para revisar sus fases.</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalGptPropuesta" tabindex="-1" aria-labelledby="modalGptPropuestaLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalGptPropuestaLabel"><i class="mdi mdi-file-document-plus-outline me-2"></i>Iniciar con propuesta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmGptPropuesta" autocomplete="off" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Titulo</label>
+                            <input type="text" class="form-control" id="gptPropuestaTitulo" maxlength="220" placeholder="Mantencion linea sur" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Cliente</label>
+                            <input type="text" class="form-control" id="gptPropuestaCliente" maxlength="200" placeholder="Faenas del Norte" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Origen</label>
+                            <select class="form-select" id="gptPropuestaOrigen">
+                                <option value="Licitacion">Licitacion</option>
+                                <option value="Correo">Correo</option>
+                                <option value="Telefono">Telefono</option>
+                                <option value="Referido">Referido</option>
+                                <option value="Visita">Visita</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Monto estimado</label>
+                            <input type="number" class="form-control" id="gptPropuestaMonto" min="0" step="1000" value="12500000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Responsable</label>
+                            <input type="text" class="form-control" id="gptPropuestaResponsable" maxlength="120" value="Comercial Demo" />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="btnGptCrearPropuesta"><i class="mdi mdi-plus"></i> Crear flujo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalGptDirecto" tabindex="-1" aria-labelledby="modalGptDirectoLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalGptDirectoLabel"><i class="mdi mdi-clipboard-arrow-right-outline me-2"></i>Cotizacion directa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmGptDirecto" autocomplete="off" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Titulo</label>
+                            <input type="text" class="form-control" id="gptDirectoTitulo" maxlength="220" placeholder="Servicio correctivo bomba RA-02" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Cliente</label>
+                            <input type="text" class="form-control" id="gptDirectoCliente" maxlength="200" placeholder="Minera Atacama" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Validez dias</label>
+                            <input type="number" class="form-control" id="gptDirectoValidez" min="1" value="15" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Total estimado</label>
+                            <input type="number" class="form-control" id="gptDirectoMonto" min="0" step="1000" value="7800000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Forma pago</label>
+                            <input type="text" class="form-control" id="gptDirectoFormaPago" maxlength="160" value="50% anticipo, 50% entrega" />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGptCrearDirecto"><i class="mdi mdi-plus"></i> Crear cotizacion</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+    <script src="~/js/proyecto-gpt55.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarProyectoGpt55 === 'function') inicializarProyectoGpt55();
+        });
+    </script>
+}

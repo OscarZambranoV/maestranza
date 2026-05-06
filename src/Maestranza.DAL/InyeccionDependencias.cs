@@ -17,7 +17,10 @@ public static class InyeccionDependencias
         services.AddScoped<IPlanAdminRepositorio, PlanAdminRepositorioNulo>();
         services.AddScoped<IClienteListaRepositorio, ClienteListaRepositorioNulo>();
         services.AddScoped<IOportunidadRepositorio, OportunidadRepositorioNulo>();
+        services.AddScoped<IOrigenOportunidadRepositorio, OrigenOportunidadRepositorioNulo>();
+        services.AddScoped<IEstadoOportunidadRepositorio, EstadoOportunidadRepositorioNulo>();
         services.AddScoped<IProveedorRepositorio, ProveedorRepositorioNulo>();
+        services.AddScoped<IGiroRepositorio, GiroRepositorioNulo>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorioNulo>();
         services.AddScoped<ISuscripcionTenantEstadoRepositorio, SuscripcionTenantEstadoRepositorioNulo>();
         return services;
@@ -41,7 +44,10 @@ public static class InyeccionDependencias
         services.AddScoped<IPagoEmpresaRepositorio, PagoEmpresaRepositorio>();
         services.AddScoped<IClienteListaRepositorio, ClienteListaRepositorio>();
         services.AddScoped<IOportunidadRepositorio, OportunidadRepositorio>();
+        services.AddScoped<IOrigenOportunidadRepositorio, OrigenOportunidadRepositorio>();
+        services.AddScoped<IEstadoOportunidadRepositorio, EstadoOportunidadRepositorio>();
         services.AddScoped<IProveedorRepositorio, ProveedorRepositorio>();
+        services.AddScoped<IGiroRepositorio, GiroRepositorio>();
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
         services.AddScoped<IPlanAdminRepositorio, PlanAdminRepositorio>();
         services.AddScoped<ISuscripcionTenantEstadoRepositorio, SuscripcionTenantEstadoRepositorio>();

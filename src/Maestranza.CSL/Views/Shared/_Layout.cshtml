@@ -15,7 +15,7 @@
     string activeGroup = "";
     if (currentController != null)
     {
-        if (new[] { "Cliente", "Proveedor", "Oportunidad", "PreCotizacion" }.Contains(currentController)) activeGroup = "administrativa";
+        if (new[] { "Proyecto", "ProyectoGpt55", "Cliente", "Proveedor", "Giro", "OrigenOportunidad", "EstadoOportunidad", "Oportunidad", "PreCotizacion" }.Contains(currentController)) activeGroup = "administrativa";
         else if (new[] { "Articulo", "TipoBien", "Marca", "TipoArticulo", "EstadoArticulo", "CategoriaArticulo", "Factura", "UbicacionPlanta", "Planta", "Prestamo" }.Contains(currentController)) activeGroup = "inventario";
         else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
     }
@@ -119,6 +119,14 @@
                                     <i class="mdi mdi-chevron-down accordion-icon"></i>
                                 </button>
                                 <div class="nav-accordion-content" @if (activeGroup == "administrativa") { <text>style="max-height: 2000px;"</text> }>
+                                    <a href="@Url.Action("Index", "Proyecto")" class="nav-item @(string.Equals(currentController, "Proyecto", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-folder-flow"></i>
+                                        <span>Proyectos</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "ProyectoGpt55")" class="nav-item @(string.Equals(currentController, "ProyectoGpt55", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-folder-star-outline"></i>
+                                        <span>Proyectos GPT 5.5</span>
+                                    </a>
                                     <a href="@Url.Action("Index", "Cliente")" class="nav-item @(string.Equals(currentController, "Cliente", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-domain"></i>
                                         <span>Clientes</span>
@@ -126,6 +134,18 @@
                                     <a href="@Url.Action("Index", "Proveedor")" class="nav-item @(string.Equals(currentController, "Proveedor", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-truck"></i>
                                         <span>Proveedores</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Giro")" class="nav-item @(string.Equals(currentController, "Giro", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-briefcase-search"></i>
+                                        <span>Giros</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "OrigenOportunidad")" class="nav-item @(string.Equals(currentController, "OrigenOportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-source-branch"></i>
+                                        <span>Orígenes oportunidad</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "EstadoOportunidad")" class="nav-item @(string.Equals(currentController, "EstadoOportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-tag"></i>
+                                        <span>Estados oportunidad</span>
                                     </a>
                                     <a href="@Url.Action("Index", "Oportunidad")" class="nav-item @(string.Equals(currentController, "Oportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-file-document-outline"></i>

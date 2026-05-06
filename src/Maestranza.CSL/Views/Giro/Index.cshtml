@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Giros";
+    Layout = "_Layout";
+}
+
+<section class="container-fluid py-4" id="giroPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-briefcase-search"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Giros</h1>
+                <p class="text-muted mb-0 small">
+                    Catálogo por empresa para normalizar el giro comercial de proveedores (<code>public.&quot;Giro&quot;</code>).
+                </p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevoGiro">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nuevo giro</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoGiros">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaGiros">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th class="text-end">Orden</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaGirosBody">
+                        <tr><td colspan="5" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalGiro" tabindex="-1" aria-labelledby="modalGiroLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalGiroLabel"><i class="mdi mdi-briefcase-search me-2"></i>Nuevo giro</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmGiro" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idGiro" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreGiro" maxlength="160" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Código</label>
+                            <input type="text" class="form-control" id="codigoGiro" maxlength="80" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripción</label>
+                            <textarea class="form-control" id="descripcionGiro" rows="3" maxlength="4000"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Orden</label>
+                            <input type="number" class="form-control" id="ordenGiro" min="0" max="999999" value="0" />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarGiro">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/giro.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarGiro === 'function') inicializarGiro();
+        });
+    </script>
+}

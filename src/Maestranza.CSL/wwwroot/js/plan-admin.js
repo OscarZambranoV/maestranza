@@ -46,26 +46,18 @@ function formatoMontoCl(monto) {
 }
 
 function listarPlanes() {
-    fetch(mzBuildUrl('PlanAdmin/Listar'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (datos) {
+    fetchGetJsonSinLoading(
+        'PlanAdmin/Listar',
+        function (datos) {
             listaPlanesCache = Array.isArray(datos) ? datos : [];
             pintarTablaPlanes(listaPlanesCache);
-        })
-        .catch(function () {
+        },
+        function () {
             mostrarError('No se pudo cargar el listado de planes.');
             listaPlanesCache = [];
             pintarTablaPlanes([]);
-        });
+        }
+    );
 }
 
 function pintarTablaPlanes(datos) {
@@ -108,11 +100,12 @@ function pintarTablaPlanes(datos) {
         })
         .join('');
 
-    $('#tablaPlanes').DataTable({
+    $('#tablaPlanes').DataTable(obtenerConfiguracionDataTables({
         pageLength: 15,
         lengthChange: false,
         searching: true,
         order: [[5, 'asc']],
+        columnDefs: [{ orderable: false, searchable: false, targets: [7] }],
         language: {
             search: 'Buscar',
             zeroRecords: 'Sin resultados',
@@ -125,7 +118,7 @@ function pintarTablaPlanes(datos) {
                 previous: 'Anterior'
             }
         }
-    });
+    }));
 }
 
 function abrirModalNuevoPlan() {
@@ -146,22 +139,9 @@ function abrirModalNuevoPlan() {
 function editarPlan(id) {
     const planId = Number(id || 0);
     if (planId <= 0) return;
-    fetch(`${mzBuildUrl('PlanAdmin/Obtener')}?id=${planId}`, {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            if (r.status === 404) {
-                mostrarError('El plan no existe o fue inhabilitado.');
-                return null;
-            }
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        `PlanAdmin/Obtener?id=${planId}`,
+        function (data) {
             if (!data) return;
             const p = normalizarPlan(data);
             set('idPlan', String(p.id));
@@ -179,10 +159,15 @@ function editarPlan(id) {
             const titulo = document.getElementById('modalPlanLabel');
             if (titulo) titulo.innerHTML = '<i class="mdi mdi-layers-outline me-2"></i>Editar plan';
             if (modalPlan) modalPlan.show();
-        })
-        .catch(function () {
+        },
+        function (error) {
+            if (error?.status === 404) {
+                mostrarError('El plan no existe o fue inhabilitado.');
+                return;
+            }
             mostrarError('No se pudo obtener el plan.');
-        });
+        }
+    );
 }
 
 function guardarPlan() {

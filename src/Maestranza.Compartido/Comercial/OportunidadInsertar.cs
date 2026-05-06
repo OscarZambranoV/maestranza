@@ -20,6 +20,6 @@ public sealed class OportunidadInsertar
     public int? PlazoEjecucionDiasHabiles { get; init; }
     public DateOnly? FechaEstimadaInicio { get; init; }
     public DateOnly? FechaEstimadaEntrega { get; init; }
-    public string Estado { get; init; } = "Borrador";
+    public long EstadoOportunidadId { get; init; }
     public long UsuarioCreacion { get; init; }
 }

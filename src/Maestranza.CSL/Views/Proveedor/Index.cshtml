@@ -31,6 +31,7 @@
                             <th>RUT</th>
                             <th>Razón social</th>
                             <th>Nombre fantasía</th>
+                            <th>Giro</th>
                             <th>Teléfono</th>
                             <th>Email</th>
                             <th>Tipo</th>
@@ -38,7 +39,7 @@
                         </tr>
                     </thead>
                     <tbody id="tablaProveedoresBody">
-                        <tr><td colspan="7" class="text-muted text-center py-3">Cargando...</td></tr>
+                        <tr><td colspan="8" class="text-muted text-center py-3">Cargando...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -79,24 +80,27 @@
                             <input type="text" class="form-control" id="nombreFantasiaProveedor" maxlength="200" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Giro</label>
-                            <input type="text" class="form-control" id="giroProveedor" maxlength="200" />
+                            <label class="form-label">Giro <span class="text-danger">*</span></label>
+                            <select class="form-select" id="giroProveedor" required>
+                                <option value="">-- Seleccione giro --</option>
+                            </select>
+                            <div class="form-text">Administre el catálogo desde Comercial &gt; Giros.</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Teléfono</label>
-                            <input type="text" class="form-control" id="telefonoProveedor" maxlength="60" />
+                            <label class="form-label">Teléfono <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="telefonoProveedor" maxlength="60" required />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" class="form-control" id="emailProveedor" maxlength="180" />
+                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="emailProveedor" maxlength="180" required />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Sitio web</label>
                             <input type="text" class="form-control" id="sitioWebProveedor" maxlength="2000" placeholder="URL (https://...) o dominio" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Dirección</label>
-                            <input type="text" class="form-control" id="direccionProveedor" maxlength="2000" placeholder="Se guarda en notas estructuradas" />
+                            <label class="form-label">Dirección <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="direccionProveedor" maxlength="2000" required placeholder="Se guarda en notas estructuradas" />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Persona de contacto</label>

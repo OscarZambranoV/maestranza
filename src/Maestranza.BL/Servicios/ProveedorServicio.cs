@@ -26,6 +26,7 @@ public sealed class ProveedorGuardarParametros
     public string Rut { get; init; } = string.Empty;
     public string RazonSocial { get; init; } = string.Empty;
     public string? NombreFantasia { get; init; }
+    public long? GiroId { get; init; }
     public string? Giro { get; init; }
     public string TipoProveedor { get; init; } = "Materiales";
     public string? Telefono { get; init; }
@@ -46,11 +47,13 @@ public sealed class ProveedorServicio : IProveedorServicio
         ["Materiales", "Subcontrato", "Servicios", "Mixto"];
 
     private readonly IProveedorRepositorio _repository;
+    private readonly IGiroRepositorio _giroRepository;
     private readonly IDbSession _session;
 
-    public ProveedorServicio(IProveedorRepositorio repository, IDbSession session)
+    public ProveedorServicio(IProveedorRepositorio repository, IGiroRepositorio giroRepository, IDbSession session)
     {
         _repository = repository;
+        _giroRepository = giroRepository;
         _session = session;
     }
 
@@ -72,6 +75,7 @@ public sealed class ProveedorServicio : IProveedorServicio
             Rut = raw.Rut,
             RazonSocial = raw.RazonSocial,
             NombreFantasia = raw.NombreFantasia,
+            GiroId = raw.GiroId,
             Giro = raw.Giro,
             TipoProveedor = raw.TipoProveedor,
             Telefono = raw.Telefono,
@@ -133,11 +137,18 @@ public sealed class ProveedorServicio : IProveedorServicio
             return ResultadoServicio<long>.Fail("El nombre fantasía supera los 200 caracteres.");
         }
 
-        var giro = string.IsNullOrWhiteSpace(p.Giro) ? null : p.Giro.Trim();
-        if (giro is { Length: > 200 })
+        if (!p.GiroId.HasValue || p.GiroId.Value <= 0)
         {
-            return ResultadoServicio<long>.Fail("El giro supera los 200 caracteres.");
+            return ResultadoServicio<long>.Fail("Debe seleccionar un giro.");
         }
+
+        var giroCatalogo = await _giroRepository.ObtenerPorTenantAsync(p.GiroId.Value, p.TenantId, cancellationToken);
+        if (giroCatalogo is null)
+        {
+            return ResultadoServicio<long>.Fail("El giro seleccionado no existe o no pertenece a esta empresa.");
+        }
+
+        var giro = giroCatalogo.Nombre.Trim();
 
         var tel = NormalizarTelefono(p.Telefono);
         if (tel is { Length: > 60 })
@@ -164,6 +175,21 @@ public sealed class ProveedorServicio : IProveedorServicio
         var sitio = string.IsNullOrWhiteSpace(p.SitioWeb) ? null : p.SitioWeb.Trim();
 
         var direccion = string.IsNullOrWhiteSpace(p.Direccion) ? null : p.Direccion.Trim();
+        if (tel is null)
+        {
+            return ResultadoServicio<long>.Fail("El telefono es obligatorio.");
+        }
+
+        if (mail is null)
+        {
+            return ResultadoServicio<long>.Fail("El email es obligatorio.");
+        }
+
+        if (direccion is null)
+        {
+            return ResultadoServicio<long>.Fail("La direccion es obligatoria.");
+        }
+
         var contacto = string.IsNullOrWhiteSpace(p.Contacto) ? null : p.Contacto.Trim();
         if (contacto is { Length: > 150 })
         {
@@ -210,6 +236,7 @@ public sealed class ProveedorServicio : IProveedorServicio
                     DigitoVerificador = dv,
                     RazonSocial = razonSocial,
                     NombreFantasia = nf,
+                    GiroId = p.GiroId.Value,
                     Giro = giro,
                     TipoProveedor = tipo,
                     Email = mail,
@@ -247,6 +274,7 @@ public sealed class ProveedorServicio : IProveedorServicio
                 DigitoVerificador = dv,
                 RazonSocial = razonSocial,
                 NombreFantasia = nf,
+                GiroId = p.GiroId.Value,
                 Giro = giro,
                 TipoProveedor = tipo,
                 Email = mail,

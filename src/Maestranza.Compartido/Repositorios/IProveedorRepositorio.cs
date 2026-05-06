@@ -28,6 +28,7 @@ public sealed class ProveedorInsertRow
     public string? DigitoVerificador { get; init; }
     public string RazonSocial { get; init; } = string.Empty;
     public string? NombreFantasia { get; init; }
+    public long? GiroId { get; init; }
     public string? Giro { get; init; }
     public string TipoProveedor { get; init; } = string.Empty;
     public string? Email { get; init; }
@@ -45,6 +46,7 @@ public sealed class ProveedorUpdateRow
     public string? DigitoVerificador { get; init; }
     public string RazonSocial { get; init; } = string.Empty;
     public string? NombreFantasia { get; init; }
+    public long? GiroId { get; init; }
     public string? Giro { get; init; }
     public string TipoProveedor { get; init; } = string.Empty;
     public string? Email { get; init; }

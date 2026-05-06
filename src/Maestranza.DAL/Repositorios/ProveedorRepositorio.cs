@@ -25,10 +25,15 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
                 END AS Rut,
                 p.""RazonSocial"" AS RazonSocial,
                 p.""NombreFantasia"" AS NombreFantasia,
+                COALESCE(g.""Nombre"", p.""Giro"") AS Giro,
                 p.""Telefono"" AS Telefono,
                 p.""Email"" AS Email,
                 p.""TipoProveedor"" AS TipoProveedor
             FROM public.""Proveedor"" p
+            LEFT JOIN public.""Giro"" g
+                   ON g.""Id"" = p.""GiroId""
+                  AND g.""TenantId"" = p.""TenantId""
+                  AND COALESCE(g.""bHabilitado"", 1) = 1
             WHERE p.""TenantId"" = @TenantId
               AND COALESCE(p.""bHabilitado"", 1) = 1
             ORDER BY p.""RazonSocial"" ASC";
@@ -53,13 +58,18 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
                 END AS Rut,
                 p.""RazonSocial"" AS RazonSocial,
                 p.""NombreFantasia"" AS NombreFantasia,
-                p.""Giro"" AS Giro,
+                p.""GiroId"" AS GiroId,
+                COALESCE(g.""Nombre"", p.""Giro"") AS Giro,
                 p.""TipoProveedor"" AS TipoProveedor,
                 p.""Telefono"" AS Telefono,
                 p.""Email"" AS Email,
                 p.""SitioWeb"" AS SitioWeb,
                 p.""Notas"" AS Notas
             FROM public.""Proveedor"" p
+            LEFT JOIN public.""Giro"" g
+                   ON g.""Id"" = p.""GiroId""
+                  AND g.""TenantId"" = p.""TenantId""
+                  AND COALESCE(g.""bHabilitado"", 1) = 1
             WHERE p.""Id"" = @Id
               AND p.""TenantId"" = @TenantId
               AND COALESCE(p.""bHabilitado"", 1) = 1";
@@ -142,12 +152,12 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
         const string sql = @"
             INSERT INTO public.""Proveedor"" (
                 ""TenantId"", ""Rut"", ""DigitoVerificador"", ""RazonSocial"", ""NombreFantasia"",
-                ""Giro"", ""TipoProveedor"", ""Email"", ""Telefono"", ""SitioWeb"", ""Notas"",
+                ""GiroId"", ""Giro"", ""TipoProveedor"", ""Email"", ""Telefono"", ""SitioWeb"", ""Notas"",
                 ""bHabilitado"", ""UsuarioCreacion""
             )
             VALUES (
                 @TenantId, @Rut, @DigitoVerificador, @RazonSocial, @NombreFantasia,
-                @Giro, @TipoProveedor, @Email, @Telefono, @SitioWeb, @Notas,
+                @GiroId, @Giro, @TipoProveedor, @Email, @Telefono, @SitioWeb, @Notas,
                 1, @UsuarioCreacion
             )
             RETURNING ""Id""";
@@ -167,6 +177,7 @@ public sealed class ProveedorRepositorio : IProveedorRepositorio
                 ""DigitoVerificador"" = @DigitoVerificador,
                 ""RazonSocial"" = @RazonSocial,
                 ""NombreFantasia"" = @NombreFantasia,
+                ""GiroId"" = @GiroId,
                 ""Giro"" = @Giro,
                 ""TipoProveedor"" = @TipoProveedor,
                 ""Email"" = @Email,

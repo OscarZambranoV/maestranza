@@ -62,6 +62,19 @@ public sealed class OportunidadController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> ListarEstados(CancellationToken cancellationToken)
+    {
+        var tenantId = HttpContext.Session.GetInt32(SessionKeys.EmpresaId);
+        if (!tenantId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var data = await _oportunidadServicio.ListarEstadosAsync(tenantId.Value, cancellationToken);
+        return Json(data);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
         var tenantId = HttpContext.Session.GetInt32(SessionKeys.EmpresaId);
@@ -109,7 +122,7 @@ public sealed class OportunidadController : Controller
             PlazoEjecucionDiasHabiles = input.PlazoEjecucionDiasHabiles,
             FechaEstimadaInicio = ToDateOnly(input.FechaEstimadaInicio),
             FechaEstimadaEntrega = ToDateOnly(input.FechaEstimadaEntrega),
-            Estado = input.Estado
+            EstadoOportunidadId = input.EstadoOportunidadId
         };
 
         var result = await _oportunidadServicio.GuardarAsync(parametros, cancellationToken);

@@ -17,6 +17,9 @@ public sealed class ProveedorSaveInput
     [StringLength(200)]
     public string? NombreFantasia { get; set; }
 
+    [Range(1, long.MaxValue)]
+    public long? GiroId { get; set; }
+
     [StringLength(200)]
     public string? Giro { get; set; }
 

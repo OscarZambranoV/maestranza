@@ -64,8 +64,10 @@
                             <input type="text" class="form-control" name="titulo" id="tituloOportunidad" maxlength="220" required placeholder="Ej: Mantención línea de producción sur" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Estado</label>
-                            <input type="text" class="form-control" name="estado" id="estadoOportunidad" value="Borrador" readonly />
+                            <label class="form-label">Estado <span class="text-danger">*</span></label>
+                            <select class="form-select" name="estadoOportunidadId" id="estadoOportunidadId" required>
+                                <option value="">Cargando...</option>
+                            </select>
                         </div>
 
                         <div class="col-md-6">

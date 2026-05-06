@@ -40,21 +40,9 @@
   };
 
   const cargarEmpresas = async () => {
-    try {
-      const response = await fetch(construirUrl('Auth/Empresas'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        }),
-      });
-      if (manejarRespuestaNoAutorizada(response)) {
-        return;
-      }
-      if (!response.ok) {
-        return;
-      }
-      const data = await response.json();
+    fetchGetJsonSinLoading(
+      'Auth/Empresas',
+      function (data) {
       empresasCache = data || [];
 
       if (empresasCache.length <= 1) {
@@ -76,9 +64,11 @@
       }
 
       renderTabla();
-    } catch {
-      // ignora
-    }
+      },
+      function () {
+        // ignora
+      }
+    );
   };
 
   const renderTabla = () => {
@@ -108,34 +98,20 @@
       nombre: empresa.nombre,
     };
 
-    const response = await fetch(construirUrl('Auth/SeleccionarEmpresa'), {
-      method: 'POST',
-      headers: obtenerHeadersConCsrf({
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      }),
-      credentials: 'same-origin',
-      body: JSON.stringify(payload),
-    });
-
-    if (manejarRespuestaNoAutorizada(response)) {
-      return;
-    }
-
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.success) {
-      if (typeof Swal !== 'undefined') {
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: result?.message || 'No se pudo cambiar a la empresa seleccionada.',
-        });
+    fetchPostJsonSinLoading(
+      'Auth/SeleccionarEmpresa',
+      payload,
+      function (result) {
+        if (!result?.success) {
+          mostrarError(result?.message || 'No se pudo cambiar a la empresa seleccionada.');
+          return;
+        }
+        window.location.href = construirUrl('Home/Index');
+      },
+      function (err) {
+        mostrarError(err?.message || 'No se pudo cambiar a la empresa seleccionada.');
       }
-      return;
-    }
-
-    window.location.href = construirUrl('Home/Index');
+    );
   };
 
   if (btnCambiar) {

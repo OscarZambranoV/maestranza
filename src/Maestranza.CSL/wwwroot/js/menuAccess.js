@@ -10,20 +10,9 @@
       return;
     }
 
-    try {
-      const response = await fetch(construirUrl('Auth/Menu'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        }),
-      });
-
-      if (!response.ok) {
-        return;
-      }
-
-      const menu = await response.json();
+    fetchGetJsonSinLoading(
+      'Auth/Menu',
+      function (menu) {
       const visibles = new Set(
         (Array.isArray(menu) ? menu : [])
           .filter((item) => Number(item.puedeVer || 0) === 1)
@@ -38,8 +27,10 @@
           target.classList.add('d-none');
         }
       });
-    } catch {
-      // Permanece comportamiento por defecto
-    }
+      },
+      function () {
+        // Permanece comportamiento por defecto
+      }
+    );
   });
 })();

@@ -23,16 +23,18 @@
 
     const logoutLink = document.getElementById('logoutLink');
     if (logoutLink) {
-      logoutLink.addEventListener('click', async (e) => {
+      logoutLink.addEventListener('click', (e) => {
         e.preventDefault();
-        await fetch(construirUrl('Auth/Logout'), {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-          }),
-        });
-        window.location.href = construirUrl('Auth/Login');
+        fetchPostJsonSinLoading(
+          'Auth/Logout',
+          {},
+          function () {
+            window.location.href = construirUrl('Auth/Login');
+          },
+          function () {
+            window.location.href = construirUrl('Auth/Login');
+          }
+        );
       });
     }
   });

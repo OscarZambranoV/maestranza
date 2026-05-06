@@ -81,6 +81,7 @@ public sealed class ProveedorController : Controller
             Rut = input.Rut,
             RazonSocial = input.RazonSocial,
             NombreFantasia = input.NombreFantasia,
+            GiroId = input.GiroId,
             Giro = input.Giro,
             TipoProveedor = input.TipoProveedor,
             Telefono = input.Telefono,

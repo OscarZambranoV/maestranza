@@ -67,6 +67,25 @@ Si se incorpora otro modelo de BD (todo snake_case), debe **reflejarse en `schem
 - **DataTables**: integración actual **Bootstrap 5** (CSS/JS locales en `wwwroot/lib/datatables`).
 - **Dependencias frontend**: sirven desde **`wwwroot/lib/`** (archivos en el repo). No **CDN** ni **npm** nuevo salvo pedido explícito del solicitante por nombre.
 
+### Generic.js como capa unica
+
+Todo modulo JS bajo `src/Maestranza.CSL/wwwroot/js/` debe usar `Generic.js` como unica capa para comunicacion HTTP, CSRF, URLs, errores, confirmaciones, toasts y DataTables.
+
+Reglas obligatorias:
+
+- No usar `fetch(...)`, `$.ajax`, `XMLHttpRequest` ni parsing manual de respuestas fuera de `Generic.js`.
+- Para GET JSON usar `fetchGetJson` o `fetchGetJsonSinLoading`.
+- Para POST JSON usar `fetchPostJson` o `fetchPostJsonSinLoading`.
+- Para POST con `FormData` y respuesta JSON usar `fetchPostFormJsonSinLoading`.
+- No duplicar headers CSRF ni construir manualmente URLs para llamadas HTTP; eso debe hacerlo el helper generico.
+- Usar `mostrarError`, `mostrarExito` y `confirmar` en vez de `Swal.fire` directo, salvo modales SweetAlert complejos con formulario embebido.
+- Para DataTables, usar `obtenerConfiguracionDataTables(...)`; no definir idioma/paginacion manual en cada pantalla.
+- Antes de cerrar un cambio frontend, ejecutar:
+  `Select-String -Path src\Maestranza.CSL\wwwroot\js\*.js -Pattern 'fetch\(|XMLHttpRequest|\$\.ajax'`
+  El unico archivo con `fetch(` debe ser `Generic.js`.
+
+Motivo: ya se detecto codigo disperso en modulos JS con `fetch` directo, headers CSRF repetidos, manejo de errores inconsistente y DataTables configurado manualmente. Eso rompe la logica correlativa del frontend y dificulta diagnosticar errores 401/500.
+
 ### Librerías JavaScript permitidas (por defecto)
 
 Solo las que el proyecto ya use o las que el solicitante autorice **nombrándolas**:

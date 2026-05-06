@@ -216,53 +216,31 @@ async function empresaPanelConfirmarEstadoSuscripcion() {
     const btnEj = document.getElementById('empresaPanelSuscripcionEjecutar');
     if (btnEj) btnEj.disabled = true;
 
-    try {
-        const response = await fetch(mzBuildUrl('Empresa/CambiarEstadoSuscripcion'), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: obtenerHeadersConCsrf({
-                'Content-Type': 'application/json',
-                Accept: 'application/json'
-            }),
-            body: JSON.stringify({
-                idEmpresa: idEmpresa,
-                estado: estado,
-                motivo: motivo.length > 0 ? motivo : null
-            })
-        });
-
-        if (manejarRespuestaNoAutorizada(response)) {
-            return;
-        }
-
-        let json = null;
-        const ct = response.headers.get('content-type') || '';
-        if (ct.includes('application/json')) {
-            try {
-                json = await response.json();
-            } catch {
-                json = null;
+    fetchPostJsonSinLoading(
+        'Empresa/CambiarEstadoSuscripcion',
+        {
+            idEmpresa: idEmpresa,
+            estado: estado,
+            motivo: motivo.length > 0 ? motivo : null
+        },
+        function (json) {
+            if (!json || json.success === false) {
+                mostrarError(json?.message || 'No se aplico el cambio.');
+                return;
             }
-        }
 
-        if (!response.ok || (json && json.success === false)) {
-            let msg =
-                (json && typeof json.message === 'string' && json.message) ||
-                (json && typeof json.title === 'string' && json.title) ||
-                (json && typeof json.detail === 'string' && json.detail);
-            mostrarError(msg || 'No se aplicó el cambio.');
-            return;
+            mostrarExito(`Estado de suscripcion actualizado para ${nombreEmpresa || String(idEmpresa)}.`);
+            const inst = bootstrap.Modal?.getInstance?.(modalEl);
+            inst?.hide();
+            recargarVistaEmpresaPanel();
+        },
+        function (err) {
+            mostrarError(err?.message || 'Error de comunicacion al actualizar suscripcion.');
+        },
+        function () {
+            if (btnEj) btnEj.disabled = false;
         }
-
-        mostrarExito(`Estado de suscripción actualizado para ${nombreEmpresa || String(idEmpresa)}.`);
-        const inst = bootstrap.Modal?.getInstance?.(modalEl);
-        inst?.hide();
-        recargarVistaEmpresaPanel();
-    } catch (_err) {
-        mostrarError('Error de comunicación al actualizar suscripción.');
-    } finally {
-        if (btnEj) btnEj.disabled = false;
-    }
+    );
 }
 
 function filtrarEmpresasPanelCache(arr) {
@@ -355,49 +333,29 @@ function pintarTablaAdminsEmpresa(datos) {
 }
 
 function recargarVistaEmpresaPanel() {
-    fetch(mzBuildUrl('Empresa/Listar'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) {
-                return null;
-            }
-            return r.json();
-        })
-        .then(function (datos) {
+    fetchGetJsonSinLoading(
+        'Empresa/Listar',
+        function (datos) {
             empresasPanelCache = Array.isArray(datos) ? datos.map(normalizarEmpresaPanel) : [];
             pintarTablaEmpresasPanel(filtrarEmpresasPanelCache(empresasPanelCache));
-        })
-        .catch(function () {
+        },
+        function () {
             mostrarError('No se pudo cargar el listado de empresas.');
             empresasPanelCache = [];
             pintarTablaEmpresasPanel([]);
-        });
+        }
+    );
 
-    fetch(mzBuildUrl('Empresa/ListarAdministradores'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) {
-                return null;
-            }
-            return r.json();
-        })
-        .then(function (datos) {
+    fetchGetJsonSinLoading(
+        'Empresa/ListarAdministradores',
+        function (datos) {
             adminsEmpresaCache = Array.isArray(datos) ? datos : [];
             pintarTablaAdminsEmpresa(adminsEmpresaCache);
-        })
-        .catch(function () {
+        },
+        function () {
             pintarTablaAdminsEmpresa([]);
-        });
+        }
+    );
 }
 
 function actualizarBotonesFiltroTenantPanel() {

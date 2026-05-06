@@ -203,11 +203,17 @@ async function fetchGetJsonSinLoading(url, callback, onError) {
                 redirigirALoginPorSesion();
                 return;
             }
-            throw new Error('Respuesta no valida del servidor');
+            const contentTypeError = response.headers.get('content-type') || '';
+            const bodyTextError = await response.text();
+            const error = new Error(extraerMensajeErrorRespuesta(bodyTextError, contentTypeError, response.status));
+            error.status = response.status;
+            throw error;
         }
         const contentType = response.headers.get('content-type') || '';
         if (!contentType.includes('application/json')) {
-            throw new Error('Respuesta no es JSON');
+            const error = new Error('Respuesta no es JSON');
+            error.status = response.status;
+            throw error;
         }
         const data = await response.json();
         callback(data);
@@ -216,7 +222,7 @@ async function fetchGetJsonSinLoading(url, callback, onError) {
         if (typeof onError === 'function') {
             onError(error);
         } else {
-            mostrarError('Error al obtener datos del servidor');
+            mostrarError(error?.message || 'Error al obtener datos del servidor');
         }
     }
 }
@@ -263,6 +269,53 @@ async function fetchPostText(url, formData, callback) {
         mostrarError(error?.message || 'Error al enviar datos al servidor');
     } finally {
         mostrarLoading(false);
+    }
+}
+
+async function fetchPostFormJsonSinLoading(url, formData, callback, onError, onFinally) {
+    try {
+        const urlCompleta = construirUrl(url);
+        const response = await fetch(urlCompleta, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: obtenerHeadersConCsrf({
+                'Accept': 'application/json'
+            }),
+            body: formData
+        });
+        if (manejarRespuestaNoAutorizada(response)) {
+            return;
+        }
+        const contentType = response.headers.get('content-type') || '';
+        const bodyText = await response.text();
+        let data = null;
+        if (contentType.includes('application/json') && bodyText) {
+            try {
+                data = JSON.parse(bodyText);
+            } catch {
+                data = null;
+            }
+        }
+
+        if (!response.ok) {
+            const error = new Error(extraerMensajeErrorRespuesta(bodyText, contentType, response.status));
+            error.status = response.status;
+            throw error;
+        }
+
+        if (callback) callback(data || { success: false });
+    } catch (e) {
+        console.error('Error en fetchPostFormJsonSinLoading:', e);
+        if (typeof onError === 'function') {
+            onError(e);
+        } else {
+            mostrarError(e?.message || 'Error al enviar datos');
+        }
+        if (callback) callback({ success: false, message: e?.message || 'Error al enviar datos' });
+    } finally {
+        if (typeof onFinally === 'function') {
+            onFinally();
+        }
     }
 }
 
@@ -318,7 +371,7 @@ async function fetchPostJson(url, datos, callback, onFinally) {
     }
 }
 
-async function fetchPostJsonSinLoading(url, datos, callback, onError) {
+async function fetchPostJsonSinLoading(url, datos, callback, onError, onFinally) {
     try {
         const urlCompleta = construirUrl(url);
         const response = await fetch(urlCompleta, {
@@ -361,6 +414,10 @@ async function fetchPostJsonSinLoading(url, datos, callback, onError) {
             mostrarError(e?.message || 'Error al enviar datos');
         }
         if (callback) callback({ success: false });
+    } finally {
+        if (typeof onFinally === 'function') {
+            onFinally();
+        }
     }
 }
 

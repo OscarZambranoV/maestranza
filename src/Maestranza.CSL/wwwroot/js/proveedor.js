@@ -2,6 +2,7 @@
 
 let modalProveedor = null;
 let listaProveedoresCache = [];
+let listaGirosProveedorCache = [];
 
 function normalizarRutChileno(rut) {
     const limpio = (rut || '').toString().replace(/[^0-9kK]/g, '').toUpperCase();
@@ -57,25 +58,53 @@ function esRutChilenoValido(rut) {
 }
 
 function listarProveedores() {
-    fetch(mzBuildUrl('Proveedor/Listar'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (datos) {
+    fetchGetJsonSinLoading(
+        'Proveedor/Listar',
+        function (datos) {
             listaProveedoresCache = Array.isArray(datos) ? datos : [];
             pintarTablaProveedores(listaProveedoresCache);
-        })
-        .catch(function () {
+        },
+        function () {
             const body = document.getElementById('tablaProveedoresBody');
             if (body) {
                 body.innerHTML =
-                    '<tr><td colspan="7" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
+                    '<tr><td colspan="8" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
             }
-        });
+        }
+    );
+}
+
+function cargarGirosProveedor(callback) {
+    fetchGetJsonSinLoading(
+        'Giro/Listar',
+        function (datos) {
+            listaGirosProveedorCache = Array.isArray(datos) ? datos : [];
+            pintarSelectGirosProveedor();
+            if (typeof callback === 'function') callback();
+        },
+        function () {
+            listaGirosProveedorCache = [];
+            pintarSelectGirosProveedor();
+        }
+    );
+}
+
+function pintarSelectGirosProveedor(valorSeleccionado) {
+    const sel = document.getElementById('giroProveedor');
+    if (!sel) return;
+
+    const actual = valorSeleccionado !== undefined ? String(valorSeleccionado || '') : sel.value;
+    const opciones = ['<option value="">-- Seleccione giro --</option>'];
+    listaGirosProveedorCache.forEach(function (g) {
+        const id = Number(g.idGiro || g.IdGiro || 0);
+        const nombre = g.nombre || g.Nombre || '';
+        if (id > 0 && nombre) {
+            opciones.push(`<option value="${id}">${escapeHtmlGeneric(nombre)}</option>`);
+        }
+    });
+
+    sel.innerHTML = opciones.join('');
+    sel.value = actual;
 }
 
 function pintarTablaProveedores(datos) {
@@ -85,7 +114,7 @@ function pintarTablaProveedores(datos) {
     if (!body) return;
 
     if (!datos || datos.length === 0) {
-        body.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-3">Sin proveedores registrados</td></tr>';
+        body.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-3">Sin proveedores registrados</td></tr>';
         return;
     }
 
@@ -96,6 +125,7 @@ function pintarTablaProveedores(datos) {
                 <td>${escapeHtmlGeneric(p.rut || '')}</td>
                 <td>${escapeHtmlGeneric(p.razonSocial || '')}</td>
                 <td>${escapeHtmlGeneric(p.nombreFantasia || '')}</td>
+                <td>${escapeHtmlGeneric(p.giro || '')}</td>
                 <td>${escapeHtmlGeneric(p.telefono || '')}</td>
                 <td>${escapeHtmlGeneric(p.email || '')}</td>
                 <td>${escapeHtmlGeneric(p.tipoProveedor || '')}</td>
@@ -116,7 +146,7 @@ function prepararNuevoProveedor() {
     set('tipoProveedor', 'Materiales');
     set('razonSocialProveedor', '');
     set('nombreFantasiaProveedor', '');
-    set('giroProveedor', '');
+    pintarSelectGirosProveedor('');
     set('telefonoProveedor', '');
     set('emailProveedor', '');
     set('sitioWebProveedor', '');
@@ -141,7 +171,7 @@ function cargarProveedorEnFormulario(data) {
     set('tipoProveedor', data.tipoProveedor || 'Materiales');
     set('razonSocialProveedor', data.razonSocial || '');
     set('nombreFantasiaProveedor', data.nombreFantasia || '');
-    set('giroProveedor', data.giro || '');
+    pintarSelectGirosProveedor(data.giroId || '');
     set('telefonoProveedor', data.telefono || '');
     set('emailProveedor', data.email || '');
     set('sitioWebProveedor', data.sitioWeb || '');
@@ -156,25 +186,20 @@ function cargarProveedorEnFormulario(data) {
 }
 
 function editarProveedor(id) {
-    fetch(mzBuildUrl(`Proveedor/Obtener?id=${encodeURIComponent(id)}`), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        `Proveedor/Obtener?id=${encodeURIComponent(id)}`,
+        function (data) {
             if (!data || !data.idProveedor) {
                 mostrarError('No se encontro el proveedor.');
                 return;
             }
             cargarProveedorEnFormulario(data);
             modalProveedor?.show();
-        })
-        .catch(function () {
+        },
+        function () {
             mostrarError('No se pudo cargar el proveedor.');
-        });
+        }
+    );
 }
 
 function guardarProveedor() {
@@ -184,7 +209,7 @@ function guardarProveedor() {
         rut: normalizarRutChileno(rutIngresado),
         razonSocial: get('razonSocialProveedor'),
         nombreFantasia: get('nombreFantasiaProveedor') || null,
-        giro: get('giroProveedor') || null,
+        giroId: parseInt(get('giroProveedor') || '0', 10) || null,
         tipoProveedor: get('tipoProveedor') || 'Materiales',
         telefono: get('telefonoProveedor') || null,
         email: get('emailProveedor') || null,
@@ -204,6 +229,26 @@ function guardarProveedor() {
     }
     if (!(payload.razonSocial || '').trim()) {
         mostrarError('Debe ingresar la razon social');
+        return;
+    }
+
+    if (!payload.giroId) {
+        mostrarError('Debe seleccionar el giro');
+        return;
+    }
+
+    if (!(payload.telefono || '').trim()) {
+        mostrarError('Debe ingresar el telefono');
+        return;
+    }
+
+    if (!(payload.email || '').trim()) {
+        mostrarError('Debe ingresar el email');
+        return;
+    }
+
+    if (!(payload.direccion || '').trim()) {
+        mostrarError('Debe ingresar la direccion');
         return;
     }
 
@@ -283,5 +328,6 @@ function inicializarProveedor() {
         }
     });
 
+    cargarGirosProveedor();
     listarProveedores();
 }

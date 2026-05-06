@@ -241,40 +241,35 @@
         btn.textContent = 'Creando…';
       }
 
-      try {
-        const r = await fetch(construirUrl('SuperAdmin/CrearTenant'), {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: obtenerHeadersConCsrf({
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-          }),
-          body: JSON.stringify(payload),
-        });
-        const json = await r.json().catch(() => ({}));
+      fetchPostJsonSinLoading(
+        'SuperAdmin/CrearTenant',
+        payload,
+        function (json) {
+          if (!json || !json.success) {
+            showAlert('crearEmpresaAlert', json?.message || 'No se pudo crear la empresa.');
+            return;
+          }
 
-        if (!r.ok || !json.success) {
-          showAlert('crearEmpresaAlert', json.message || 'No se pudo crear la empresa.');
-          return;
+          showAlert('crearEmpresaOk', json.message || 'Creado correctamente.');
+          form.reset();
+          llenarSelectPlanEmpresa('Standard');
+          const elM = document.getElementById('empMontoMensual');
+          if (elM) elM.value = '';
+          const elC = document.getElementById('empLimiteUsuarios');
+          if (elC) elC.value = '';
+          aplicarReferenciasPlanSeleccionado();
+          cargarEmpresas();
+        },
+        function (err) {
+          showAlert('crearEmpresaAlert', err?.message || 'Error de red o del servidor.');
+        },
+        function () {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Crear empresa y administrador';
+          }
         }
-
-        showAlert('crearEmpresaOk', json.message || 'Creado correctamente.');
-        form.reset();
-        llenarSelectPlanEmpresa('Standard');
-        const elM = document.getElementById('empMontoMensual');
-        if (elM) elM.value = '';
-        const elC = document.getElementById('empLimiteUsuarios');
-        if (elC) elC.value = '';
-        aplicarReferenciasPlanSeleccionado();
-        cargarEmpresas();
-      } catch {
-        showAlert('crearEmpresaAlert', 'Error de red o del servidor.');
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Crear empresa y administrador';
-        }
-      }
+      );
     });
   });
 })();

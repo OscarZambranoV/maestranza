@@ -3,6 +3,7 @@
 let modalOportunidad = null;
 let listaClientesCache = [];
 let listaOrigenesCache = [];
+let listaEstadosCache = [];
 
 function toInputDate(d) {
     if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
@@ -33,17 +34,9 @@ function recalcularFechaEntregaOportunidad() {
         return;
     }
 
-    fetch(
-        mzBuildUrl(
-            `Oportunidad/CalcularFechaEntrega?fechaInicio=${encodeURIComponent(fechaInicio)}&plazoDiasHabiles=${plazo}`
-        ),
-        { credentials: 'same-origin', headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }) }
-    )
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (resp) {
+    fetchGetJsonSinLoading(
+        `Oportunidad/CalcularFechaEntrega?fechaInicio=${encodeURIComponent(fechaInicio)}&plazoDiasHabiles=${plazo}`,
+        function (resp) {
             if (!resp) return;
             if (!resp.success) {
                 ayuda.textContent = resp.message || 'No se pudo calcular la fecha estimada de entrega.';
@@ -62,10 +55,11 @@ function recalcularFechaEntregaOportunidad() {
             } else {
                 ayuda.textContent = 'Entrega estimada calculada con calendario hábil de Chile.';
             }
-        })
-        .catch(function () {
+        },
+        function () {
             ayuda.textContent = 'No se pudo contactar el servidor para calcular la entrega.';
-        });
+        }
+    );
 }
 
 function llenarComboClientes() {
@@ -91,50 +85,76 @@ function llenarComboOrigenes() {
     select.innerHTML = html;
 }
 
+function llenarComboEstados() {
+    const select = document.getElementById('estadoOportunidadId');
+    if (!select) return;
+    let html = '<option value="">Seleccione estado</option>';
+    listaEstadosCache.forEach(function (e) {
+        const id = Number(e.idEstado || e.IdEstado || 0);
+        const nombre = e.nombre || e.Nombre || '';
+        html += `<option value="${id}">${escapeHtmlGeneric(nombre)}</option>`;
+    });
+    select.innerHTML = html;
+
+    // Seleccionar BORRADOR por defecto si existe
+    const borrador = listaEstadosCache.find(function (e) {
+        const cod = (e.codigo || e.Codigo || '').toUpperCase();
+        return cod === 'BORRADOR';
+    });
+    if (borrador) {
+        const id = Number(borrador.idEstado || borrador.IdEstado || 0);
+        if (id > 0) select.value = String(id);
+    }
+}
+
 function cargarCatalogos(callback) {
-    let pendientes = 2;
+    let pendientes = 3;
     function listo() {
         pendientes -= 1;
         if (pendientes <= 0) callback?.();
     }
 
-    fetch(mzBuildUrl('Oportunidad/ListarClientes'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        'Oportunidad/ListarClientes',
+        function (data) {
             listaClientesCache = Array.isArray(data) ? data : [];
             llenarComboClientes();
             listo();
-        })
-        .catch(function () {
+        },
+        function () {
             listaClientesCache = [];
             llenarComboClientes();
             listo();
-        });
+        }
+    );
 
-    fetch(mzBuildUrl('Oportunidad/ListarOrigenes'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        'Oportunidad/ListarOrigenes',
+        function (data) {
             listaOrigenesCache = Array.isArray(data) ? data : [];
             llenarComboOrigenes();
             listo();
-        })
-        .catch(function () {
+        },
+        function () {
             listaOrigenesCache = [];
             llenarComboOrigenes();
             listo();
-        });
+        }
+    );
+
+    fetchGetJsonSinLoading(
+        'Oportunidad/ListarEstados',
+        function (data) {
+            listaEstadosCache = Array.isArray(data) ? data : [];
+            llenarComboEstados();
+            listo();
+        },
+        function () {
+            listaEstadosCache = [];
+            llenarComboEstados();
+            listo();
+        }
+    );
 }
 
 function renderTablaOportunidades(filas) {
@@ -157,30 +177,24 @@ function renderTablaOportunidades(filas) {
 }
 
 function refrescarListado() {
-    fetch(mzBuildUrl('Oportunidad/Listar'), {
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })
-    })
-        .then(function (r) {
-            if (manejarRespuestaNoAutorizada(r)) return null;
-            return r.json();
-        })
-        .then(function (data) {
+    fetchGetJsonSinLoading(
+        'Oportunidad/Listar',
+        function (data) {
             renderTablaOportunidades(Array.isArray(data) ? data : []);
-        })
-        .catch(function () {
+        },
+        function () {
             const body = document.getElementById('tablaOportunidadesBody');
             if (body) {
                 body.innerHTML =
                     '<tr><td colspan="4" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
             }
-        });
+        }
+    );
 }
 
 function prepararFormularioNuevo() {
     set('idOportunidad', '0');
     set('tituloOportunidad', '');
-    set('estadoOportunidad', 'Borrador');
     set('clienteIdOportunidad', '');
     set('origenOportunidadId', '');
     set('codigoReferenciaOportunidad', '');
@@ -194,6 +208,18 @@ function prepararFormularioNuevo() {
     set('descripcionOportunidad', '');
     const ayuda = document.getElementById('ayudaFechaEntregaOportunidad');
     if (ayuda) ayuda.textContent = 'Ingresa inicio y plazo para autocalcular la entrega.';
+
+    // Seleccionar BORRADOR en combo estados
+    const selEstado = document.getElementById('estadoOportunidadId');
+    if (selEstado && listaEstadosCache.length > 0) {
+        const borrador = listaEstadosCache.find(function (e) {
+            const cod = (e.codigo || e.Codigo || '').toUpperCase();
+            return cod === 'BORRADOR';
+        });
+        if (borrador) {
+            selEstado.value = String(borrador.idEstado || borrador.IdEstado || 0);
+        }
+    }
 }
 
 function abrirModalNuevo() {
@@ -207,6 +233,7 @@ function guardarOportunidad() {
     const id = parseInt(get('idOportunidad') || '0', 10);
     const clienteId = parseInt(get('clienteIdOportunidad') || '0', 10);
     const origenId = parseInt(get('origenOportunidadId') || '0', 10);
+    const estadoId = parseInt(get('estadoOportunidadId') || '0', 10);
     const titulo = (get('tituloOportunidad') || '').trim();
 
     if (!clienteId) {
@@ -219,6 +246,10 @@ function guardarOportunidad() {
     }
     if (!origenId) {
         mostrarError('Debe seleccionar el origen');
+        return;
+    }
+    if (!estadoId) {
+        mostrarError('Debe seleccionar el estado');
         return;
     }
 
@@ -253,56 +284,37 @@ function guardarOportunidad() {
     if (fi) formData.append('fechaEstimadaInicio', fi);
     if (fe) formData.append('fechaEstimadaEntrega', fe);
 
-    formData.append('estado', get('estadoOportunidad') || 'Borrador');
+    formData.append('estadoOportunidadId', String(estadoId));
 
     const btn = document.getElementById('btnGuardarOportunidad');
     if (btn) {
         btn.disabled = true;
     }
 
-    fetch(mzBuildUrl('Oportunidad/Guardar'), {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: obtenerHeadersConCsrf({ Accept: 'application/json' }),
-        body: formData
-    })
-        .then(async function (response) {
-            if (manejarRespuestaNoAutorizada(response)) return null;
-            const bodyText = await response.text();
-            const contentType = response.headers.get('content-type') || '';
-            if (!response.ok) {
-                let msg = 'No se pudo guardar';
-                try {
-                    if (contentType.includes('application/json')) {
-                        const j = JSON.parse(bodyText);
-                        msg = j.message || j.title || msg;
-                    } else {
-                        msg = bodyText || msg;
-                    }
-                } catch {
-                    msg = bodyText || msg;
-                }
-                throw new Error(msg);
-            }
-            return contentType.includes('application/json') ? JSON.parse(bodyText) : { success: false };
-        })
-        .then(function (resp) {
+    let errorPostMostrado = false;
+    fetchPostFormJsonSinLoading(
+        'Oportunidad/Guardar',
+        formData,
+        function (resp) {
             if (!resp) return;
             if (!resp.success) {
-                mostrarError(resp.message || 'No se pudo guardar');
+                if (!errorPostMostrado) {
+                    mostrarError(resp.message || 'No se pudo guardar');
+                }
                 return;
             }
             mostrarExito('Oportunidad guardada');
             modalOportunidad?.hide();
             refrescarListado();
-        })
-        .catch(function (e) {
-            console.error(e);
+        },
+        function (e) {
+            errorPostMostrado = true;
             mostrarError(e?.message || 'No se pudo guardar');
-        })
-        .finally(function () {
+        },
+        function () {
             if (btn) btn.disabled = false;
-        });
+        }
+    );
 }
 
 function inicializarOportunidad() {

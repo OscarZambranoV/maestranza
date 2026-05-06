@@ -11,6 +11,8 @@ public interface IOportunidadServicio
 
     Task<IReadOnlyList<OportunidadOrigenDto>> ListarOrigenesAsync(long tenantId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<EstadoOportunidadListaItemDto>> ListarEstadosAsync(long tenantId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<OportunidadListItemDto>> ListarRecientesAsync(long tenantId, int maxFilas, CancellationToken cancellationToken = default);
 
     Task<ResultadoServicio<long>> GuardarAsync(OportunidadGuardarParametros p, CancellationToken cancellationToken = default);
@@ -33,22 +35,25 @@ public sealed class OportunidadGuardarParametros
     public int? PlazoEjecucionDiasHabiles { get; init; }
     public DateOnly? FechaEstimadaInicio { get; init; }
     public DateOnly? FechaEstimadaEntrega { get; init; }
-    public string Estado { get; init; } = "Borrador";
+    public long EstadoOportunidadId { get; init; }
 }
 
 public sealed class OportunidadServicio : IOportunidadServicio
 {
     private readonly IOportunidadRepositorio _oportunidadRepositorio;
     private readonly IClienteListaRepositorio _clienteListaRepositorio;
+    private readonly IEstadoOportunidadRepositorio _estadoOportunidadRepositorio;
     private readonly IDbSession _session;
 
     public OportunidadServicio(
         IOportunidadRepositorio oportunidadRepositorio,
         IClienteListaRepositorio clienteListaRepositorio,
+        IEstadoOportunidadRepositorio estadoOportunidadRepositorio,
         IDbSession session)
     {
         _oportunidadRepositorio = oportunidadRepositorio;
         _clienteListaRepositorio = clienteListaRepositorio;
+        _estadoOportunidadRepositorio = estadoOportunidadRepositorio;
         _session = session;
     }
 
@@ -57,6 +62,9 @@ public sealed class OportunidadServicio : IOportunidadServicio
 
     public async Task<IReadOnlyList<OportunidadOrigenDto>> ListarOrigenesAsync(long tenantId, CancellationToken cancellationToken = default) =>
         await _oportunidadRepositorio.ListarOrigenesPorTenantAsync(tenantId, cancellationToken);
+
+    public async Task<IReadOnlyList<EstadoOportunidadListaItemDto>> ListarEstadosAsync(long tenantId, CancellationToken cancellationToken = default) =>
+        await _estadoOportunidadRepositorio.ListarPorTenantAsync(tenantId, cancellationToken);
 
     public async Task<IReadOnlyList<OportunidadListItemDto>> ListarRecientesAsync(long tenantId, int maxFilas, CancellationToken cancellationToken = default) =>
         await _oportunidadRepositorio.ListarRecientesPorTenantAsync(tenantId, maxFilas, cancellationToken);
@@ -78,10 +86,9 @@ public sealed class OportunidadServicio : IOportunidadServicio
             return ResultadoServicio<long>.Fail("Debe seleccionar el origen de la oportunidad.");
         }
 
-        var estadoNorm = NormalizarEstado(p.Estado);
-        if (estadoNorm != "Borrador")
+        if (p.EstadoOportunidadId <= 0)
         {
-            return ResultadoServicio<long>.Fail("Solo se permite estado Borrador en esta pantalla.");
+            return ResultadoServicio<long>.Fail("Debe seleccionar el estado de la oportunidad.");
         }
 
         if (!(await _oportunidadRepositorio.ExisteClienteEnTenantAsync(p.ClienteId, p.TenantId, cancellationToken)))
@@ -92,6 +99,12 @@ public sealed class OportunidadServicio : IOportunidadServicio
         if (!(await _oportunidadRepositorio.ExisteOrigenEnTenantAsync(p.OrigenOportunidadId!.Value, p.TenantId, cancellationToken)))
         {
             return ResultadoServicio<long>.Fail("El origen seleccionado no es valido.");
+        }
+
+        var estadoCatalogo = await _estadoOportunidadRepositorio.ObtenerPorTenantAsync(p.EstadoOportunidadId, p.TenantId, cancellationToken);
+        if (estadoCatalogo is null)
+        {
+            return ResultadoServicio<long>.Fail("El estado seleccionado no es valido.");
         }
 
         if (p.FechaEstimadaInicio.HasValue && p.FechaEstimadaEntrega.HasValue
@@ -128,13 +141,12 @@ public sealed class OportunidadServicio : IOportunidadServicio
                     CostoEstimadoInterno = null,
                     MargenEstimado = null,
                     MargenPorcentaje = null,
-                    // Moneda default documentada en propuestabd.md §11; pantalla Composer no captura económico.
                     Moneda = "CLP",
                     PlazoRespuesta = p.PlazoRespuesta,
                     PlazoEjecucionDiasHabiles = p.PlazoEjecucionDiasHabiles,
                     FechaEstimadaInicio = p.FechaEstimadaInicio,
                     FechaEstimadaEntrega = p.FechaEstimadaEntrega,
-                    Estado = estadoNorm,
+                    EstadoOportunidadId = p.EstadoOportunidadId,
                     UsuarioCreacion = p.UsuarioAccion
                 };
 
@@ -205,7 +217,7 @@ public sealed class OportunidadServicio : IOportunidadServicio
                 PlazoEjecucionDiasHabiles = p.PlazoEjecucionDiasHabiles,
                 FechaEstimadaInicio = p.FechaEstimadaInicio,
                 FechaEstimadaEntrega = p.FechaEstimadaEntrega,
-                Estado = estadoNorm
+                EstadoOportunidadId = p.EstadoOportunidadId
             };
 
             var ok = await _oportunidadRepositorio.ActualizarAsync(update, cancellationToken);
@@ -236,22 +248,6 @@ public sealed class OportunidadServicio : IOportunidadServicio
 
             throw;
         }
-    }
-
-    private static string NormalizarEstado(string estado)
-    {
-        var e = estado.Trim();
-        if (string.IsNullOrEmpty(e))
-        {
-            return "Borrador";
-        }
-
-        if (e.Equals("Borrador", StringComparison.OrdinalIgnoreCase) || e.Equals("BORRADOR", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Borrador";
-        }
-
-        return e;
     }
 
     /// <summary>

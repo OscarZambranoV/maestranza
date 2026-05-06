@@ -32,7 +32,10 @@ public static class InyeccionDependencias
         services.AddScoped<IProductoServicio, ProductoServicio>();
         services.AddScoped<IPagoEmpresaServicio, PagoEmpresaServicio>();
         services.AddScoped<IOportunidadServicio, OportunidadServicio>();
+        services.AddScoped<IOrigenOportunidadServicio, OrigenOportunidadServicio>();
+        services.AddScoped<IEstadoOportunidadServicio, EstadoOportunidadServicio>();
         services.AddScoped<IProveedorServicio, ProveedorServicio>();
+        services.AddScoped<IGiroServicio, GiroServicio>();
         services.AddScoped<IClienteServicio, ClienteServicio>();
         services.AddScoped<IPlanAdminServicio, PlanAdminServicio>();
         return services;

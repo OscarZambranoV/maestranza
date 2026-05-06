@@ -1,22 +1,31 @@
 ﻿(() => {
   const postJson = async (pathRelativo, payload) => {
-    const response = await fetch(construirUrl(pathRelativo), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: obtenerHeadersConCsrf({
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      }),
-      body: JSON.stringify(payload)
+    return new Promise((resolve) => {
+      fetchPostJsonSinLoading(
+        pathRelativo,
+        payload,
+        function (json) {
+          resolve({ ok: !!json && json.success !== false, json });
+        },
+        function (err) {
+          resolve({ ok: false, json: { success: false, message: err?.message || 'Error de red o del servidor.' } });
+        }
+      );
     });
+  };
 
-    const contentType = response.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const json = await response.json();
-      return { ok: response.ok, json };
-    }
-
-    return { ok: response.ok, json: null };
+  const getJson = async (pathRelativo) => {
+    return new Promise((resolve) => {
+      fetchGetJsonSinLoading(
+        pathRelativo,
+        function (json) {
+          resolve({ ok: true, status: 200, json });
+        },
+        function (err) {
+          resolve({ ok: false, status: err?.status || 0, json: null, message: err?.message || '' });
+        }
+      );
+    });
   };
 
   const clearBox = (box) => {
@@ -90,11 +99,7 @@
 
       clearBox(alertBox);
       try {
-        const response = await fetch(construirUrl('Auth/Empresas'), {
-          credentials: 'same-origin',
-          headers: obtenerHeadersConCsrf({ Accept: 'application/json' })
-        });
-
+        const response = await getJson('Auth/Empresas');
         if (!response.ok) {
           loginForm.classList.remove('d-none');
           if (response.status === 401 || response.status === 403) {
@@ -105,15 +110,7 @@
           return;
         }
 
-        let empresas;
-        try {
-          empresas = await response.json();
-        } catch {
-          loginForm.classList.remove('d-none');
-          showBox(alertBox, 'Respuesta del servidor incorrecta.');
-          return;
-        }
-
+        const empresas = response.json;
         if (!llenarSelectorEmpresa(empresas)) {
           loginForm.classList.remove('d-none');
         }

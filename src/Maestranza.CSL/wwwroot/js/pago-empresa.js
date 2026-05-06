@@ -149,11 +149,12 @@ function pintarTablaPagosEmpresas(datos) {
             </tr>`;
     }).join('');
 
-    $('#tablaPagosEmpresas').DataTable({
+    $('#tablaPagosEmpresas').DataTable(obtenerConfiguracionDataTables({
         pageLength: 10,
         lengthChange: false,
         searching: true,
         order: [[0, 'asc']],
+        columnDefs: [{ orderable: false, searchable: false, targets: [8] }],
         language: {
             search: 'Buscar',
             zeroRecords: 'Sin resultados',
@@ -166,7 +167,7 @@ function pintarTablaPagosEmpresas(datos) {
                 previous: 'Anterior'
             }
         }
-    });
+    }));
 }
 
 function abrirHistorialPagosEmpresa(idEmpresa, mostrarModal = true) {

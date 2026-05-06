@@ -40,9 +40,11 @@ public sealed class OportunidadRepositorio : IOportunidadRepositorio
                 p.""Id"" AS Id,
                 p.""Codigo"" AS Codigo,
                 p.""Titulo"" AS Titulo,
-                p.""Estado"" AS Estado,
+                p.""EstadoOportunidadId"" AS EstadoOportunidadId,
+                eo.""Nombre"" AS Estado,
                 p.""FechaCreacion"" AS FechaCreacion
             FROM public.""Oportunidad"" p
+            LEFT JOIN public.""EstadoOportunidad"" eo ON eo.""Id"" = p.""EstadoOportunidadId""
             WHERE p.""TenantId"" = @TenantId
               AND COALESCE(p.""bHabilitado"", 1) = 1
             ORDER BY p.""FechaCreacion"" DESC
@@ -123,14 +125,14 @@ public sealed class OportunidadRepositorio : IOportunidadRepositorio
                 ""TelefonoContacto"", ""CodigoReferencia"", ""OrigenOportunidadId"", ""OrigenDetalle"",
                 ""MontoEstimadoCliente"", ""CostoEstimadoInterno"", ""MargenEstimado"", ""MargenPorcentaje"",
                 ""Moneda"", ""PlazoRespuesta"", ""PlazoEjecucionDiasHabiles"", ""FechaEstimadaInicio"", ""FechaEstimadaEntrega"",
-                ""Estado"", ""bHabilitado"", ""UsuarioCreacion""
+                ""EstadoOportunidadId"", ""bHabilitado"", ""UsuarioCreacion""
             )
             VALUES (
                 @TenantId, @Codigo, @Titulo, @Descripcion, @ClienteId, @ContactoClienteId,
                 @TelefonoContacto, @CodigoReferencia, @OrigenOportunidadId, @OrigenDetalle,
                 @MontoEstimadoCliente, @CostoEstimadoInterno, @MargenEstimado, @MargenPorcentaje,
                 @Moneda, @PlazoRespuesta, @PlazoEjecucionDiasHabiles, @FechaEstimadaInicio, @FechaEstimadaEntrega,
-                @Estado, 1, @UsuarioCreacion
+                @EstadoOportunidadId, 1, @UsuarioCreacion
             )
             RETURNING ""Id""";
 
@@ -164,7 +166,7 @@ public sealed class OportunidadRepositorio : IOportunidadRepositorio
                 fila.PlazoEjecucionDiasHabiles,
                 FechaEstimadaInicio = fila.FechaEstimadaInicio,
                 FechaEstimadaEntrega = fila.FechaEstimadaEntrega,
-                fila.Estado,
+                fila.EstadoOportunidadId,
                 fila.UsuarioCreacion
             },
             _session.Transaction);
@@ -209,7 +211,7 @@ public sealed class OportunidadRepositorio : IOportunidadRepositorio
                 ""PlazoEjecucionDiasHabiles"" = @PlazoEjecucionDiasHabiles,
                 ""FechaEstimadaInicio"" = @FechaEstimadaInicio,
                 ""FechaEstimadaEntrega"" = @FechaEstimadaEntrega,
-                ""Estado"" = @Estado,
+                ""EstadoOportunidadId"" = @EstadoOportunidadId,
                 ""FechaModificacion"" = NOW(),
                 ""UsuarioModificacion"" = @UsuarioModificacion
             WHERE ""Id"" = @Id
@@ -240,7 +242,7 @@ public sealed class OportunidadRepositorio : IOportunidadRepositorio
                 fila.PlazoEjecucionDiasHabiles,
                 FechaEstimadaInicio = fila.FechaEstimadaInicio,
                 FechaEstimadaEntrega = fila.FechaEstimadaEntrega,
-                fila.Estado,
+                fila.EstadoOportunidadId,
                 fila.UsuarioModificacion
             },
             _session.Transaction);

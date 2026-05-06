@@ -6,6 +6,7 @@ public sealed class ProveedorDetalleDto
     public string Rut { get; init; } = string.Empty;
     public string RazonSocial { get; init; } = string.Empty;
     public string? NombreFantasia { get; init; }
+    public long? GiroId { get; init; }
     public string? Giro { get; init; }
     public string TipoProveedor { get; init; } = string.Empty;
     public string? Telefono { get; init; }

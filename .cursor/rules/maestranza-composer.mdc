@@ -1,0 +1,15 @@
+---
+description: Contexto Maestranza Composer - stack, agents.md y disciplina
+alwaysApply: true
+---
+
+# Maestranza Composer
+
+- **Idioma**: responder al usuario en **espanol**.
+- **Fuente de contexto largo**: leer y respetar **`agents.md`** en la raiz del workspace (BD, SQL, frontend, disciplina).
+- **Frontend**: **Razor + Bootstrap 5 + jQuery + JS por modulo**; utilidades compartidas en **`wwwroot/js/Generic.js`**. No duplicar URL/CSRF/escape en modulos. No usar `fetch(...)`, `$.ajax` ni `XMLHttpRequest` fuera de `Generic.js`; usar `fetchGetJson`, `fetchGetJsonSinLoading`, `fetchPostJson`, `fetchPostJsonSinLoading` o `fetchPostFormJsonSinLoading`. Para DataTables usar `obtenerConfiguracionDataTables(...)`. **Sin Vue** salvo que el usuario lo cambie por escrito en `agents.md` y aqui.
+- **SQL / Dapper**: identificadores segun **`sql/schema.sql`**; no asumir `snake_case` sin contrastar DDL.
+- **Librerias**: preferir **`wwwroot/lib/`** locales; no CDN ni npm nuevos sin que el usuario lo nombre explicitamente.
+- **Cambios**: acotados al pedido; evitar refactors masivos no solicitados.
+
+Para detalle (casos PostgreSQL 42703, convenciones CRUD, Generic.js obligatorio, etc.) usar **`agents.md`**.

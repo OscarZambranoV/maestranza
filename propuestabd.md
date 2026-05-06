@@ -31,7 +31,7 @@
 | # | Tabla / Grupo | Estado |
 |---|---|---|
 | 1 | `Cliente`, `DireccionCliente`, `ContactoCliente` | ✅ |
-| 2 | `Proveedor`, `DireccionProveedor`, `ContactoProveedor` | ✅ |
+| 2 | `Proveedor`, `Giro`, `DireccionProveedor`, `ContactoProveedor` | ✅ |
 | 3 | `SuscripcionTenant`, `PagoSuscripcion`, `PlanSuscripcion` (Super Admin) | ✅ |
 | 4 | Campos de pago en `Proyecto` (admin del tenant) | ✅ |
 | 5 | `Usuario`, `Departamento`, `UsuarioDepartamento` | ✅ |
@@ -100,11 +100,24 @@
 ### `Proveedor`
 - `Rut`, `DigitoVerificador`
 - `RazonSocial`, `NombreFantasia`
-- `Giro`
+- `GiroId` (FK a `Giro`; el texto legacy `Giro` queda temporalmente solo para migración/compatibilidad)
 - `TipoProveedor` (`Materiales` / `Subcontrato` / `Servicios` / `Mixto`)
 - `Email`, `Telefono`
 - `SitioWeb` (opcional; URL o dominio — **único campo** para presencia web)
 - `Notas`
+
+### `Giro` (catálogo por tenant)
+Catálogo de giros comerciales/económicos usado por proveedores. Permite normalizar el giro para filtros, reportes y futuras integraciones sin depender de texto libre en `Proveedor`.
+
+- `TenantId`
+- `Nombre`
+- `Codigo` (opcional)
+- `Descripcion`
+- `Orden`
+- `bHabilitado` (1/0)
+
+> Restricción: `Nombre` único por tenant entre giros habilitados.
+> Migración inicial: crear registros desde los valores distintos existentes en `Proveedor.Giro` por tenant y poblar `Proveedor.GiroId`. La columna texto `Proveedor.Giro` se mantiene transitoriamente hasta que reportes/consultas legacy dejen de requerirla.
 
 ### `DireccionProveedor` (N por proveedor)
 - `ProveedorId`

@@ -36,7 +36,5 @@ public sealed class OportunidadGuardarInput
 
     public DateTime? FechaEstimadaEntrega { get; set; }
 
-    [Required]
-    [StringLength(40)]
-    public string Estado { get; set; } = "Borrador";
+    public long EstadoOportunidadId { get; set; }
 }
