@@ -1,0 +1,260 @@
+@{
+    ViewData["Title"] = "Materiales";
+    Layout = "_Layout";
+}
+
+<section class="container-fluid py-4" id="materialPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-hexagon-multiple-outline"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Materiales</h1>
+                <p class="text-muted mb-0 small">Catalogo de materiales con dimensiones, precios y proveedores asociados.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevoMaterial">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nuevo material</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoMateriales">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaMateriales">
+                    <thead class="table-light">
+                        <tr>
+                            <th>SKU</th>
+                            <th>Nombre</th>
+                            <th>Categoria</th>
+                            <th>Unidad</th>
+                            <th>Precio ref.</th>
+                            <th>Consumible</th>
+                            <th>Inventariable</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaMaterialesBody">
+                        <tr><td colspan="8" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalMaterial" tabindex="-1" aria-labelledby="modalMaterialLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalMaterialLabel"><i class="mdi mdi-hexagon-multiple-outline me-2"></i>Nuevo material</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmMaterial" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idMaterial" value="0" />
+
+                    <h6 class="text-primary border-bottom pb-1 mb-3"><i class="mdi mdi-information-outline me-1"></i>Datos generales</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">SKU <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="skuMaterial" maxlength="80" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreMaterial" maxlength="200" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Categoria</label>
+                            <select class="form-select" id="categoriaIdMaterial">
+                                <option value="">-- Sin categoria --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Unidad de medida <span class="text-danger">*</span></label>
+                            <select class="form-select" id="unidadMedidaIdMaterial" required>
+                                <option value="">-- Seleccione --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Norma</label>
+                            <input type="text" class="form-control" id="normaMaterial" maxlength="120" placeholder="Ej: ASTM A36" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <textarea class="form-control" id="descripcionMaterial" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <h6 class="text-primary border-bottom pb-1 mb-3 mt-4"><i class="mdi mdi-ruler me-1"></i>Dimensiones y tipo</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de material</label>
+                            <input type="text" class="form-control" id="materialTipoMaterial" maxlength="120" placeholder="Ej: Acero, Aluminio" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Espesor</label>
+                            <input type="number" step="0.0001" class="form-control" id="espesorMaterial" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Largo</label>
+                            <input type="number" step="0.0001" class="form-control" id="largoMaterial" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Ancho</label>
+                            <input type="number" step="0.0001" class="form-control" id="anchoMaterial" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Alto</label>
+                            <input type="number" step="0.0001" class="form-control" id="altoMaterial" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Diametro</label>
+                            <input type="number" step="0.0001" class="form-control" id="diametroMaterial" />
+                        </div>
+                    </div>
+
+                    <h6 class="text-primary border-bottom pb-1 mb-3 mt-4"><i class="mdi mdi-currency-usd me-1"></i>Precio y flags</h6>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Precio referencia</label>
+                            <input type="number" step="0.01" class="form-control" id="precioReferenciaMaterial" value="0" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Moneda</label>
+                            <select class="form-select" id="monedaReferenciaMaterial">
+                                <option value="CLP">CLP</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Merma %</label>
+                            <input type="number" step="0.01" min="0" max="100" class="form-control" id="mermaPorcentajeMaterial" value="0" />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end gap-3 pb-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="esConsumibleMaterial" />
+                                <label class="form-check-label" for="esConsumibleMaterial">Consumible</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="esInventariableMaterial" checked />
+                                <label class="form-check-label" for="esInventariableMaterial">Inventariable</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <h6 class="text-primary border-bottom pb-1 mb-3 mt-4"><i class="mdi mdi-truck me-1"></i>Proveedores del material</h6>
+                <div id="seccionProveedoresMaterial" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted small">Proveedores asociados a este material</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarProveedorMaterial">
+                            <i class="mdi mdi-plus"></i> Agregar proveedor
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" id="tablaProveedoresMaterial">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Proveedor</th>
+                                    <th>Codigo prov.</th>
+                                    <th>Precio</th>
+                                    <th>Lead time</th>
+                                    <th>Preferido</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaProveedoresMaterialBody">
+                                <tr><td colspan="6" class="text-muted text-center py-2">Sin proveedores</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="seccionProveedoresMaterialNuevo" class="text-muted small">
+                    <i class="mdi mdi-information me-1"></i>Guarde el material primero para agregar proveedores.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarMaterial">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalProveedorMaterial" tabindex="-1" aria-labelledby="modalProveedorMaterialLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalProveedorMaterialLabel"><i class="mdi mdi-truck me-2"></i>Agregar proveedor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmProveedorMaterial" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idMaterialProveedor" value="0" />
+                    <input type="hidden" id="materialIdProveedor" value="0" />
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Proveedor <span class="text-danger">*</span></label>
+                            <select class="form-select" id="proveedorIdMaterial" required>
+                                <option value="">-- Seleccione proveedor --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Precio <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" class="form-control" id="precioActualProveedor" value="0" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Moneda</label>
+                            <select class="form-select" id="monedaProveedor">
+                                <option value="CLP">CLP</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Codigo proveedor</label>
+                            <input type="text" class="form-control" id="codigoProveedorMaterial" maxlength="120" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Lead time (dias)</label>
+                            <input type="number" class="form-control" id="leadTimeDiasProveedor" min="0" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="esPreferidoProveedor" />
+                                <label class="form-check-label" for="esPreferidoProveedor">Proveedor preferido</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control" id="notasProveedorMaterial" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarProveedorMaterial">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/material.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarMaterial === 'function') inicializarMaterial();
+        });
+    </script>
+}

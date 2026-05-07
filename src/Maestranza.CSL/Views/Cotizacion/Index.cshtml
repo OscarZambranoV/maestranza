@@ -1,0 +1,152 @@
+@{
+    ViewData["Title"] = "Cotizaciones";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
+}
+
+<section class="container-fluid py-4" id="cotizacionPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-clipboard-text"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Cotizaciones</h1>
+                <p class="text-muted mb-0 small">Cabecera, lineas y adjudicacion con planificacion inicial de proyecto.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-4">
+            <div class="card h-100">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+                    <span class="badge bg-secondary" id="badgeConteoCotizaciones">0</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" id="tablaCotizaciones">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Codigo</th>
+                                    <th>Cliente</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaCotizacionesBody">
+                                <tr><td colspan="4" class="text-muted text-center py-3">Cargando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-8">
+            <div class="card h-100">
+                <div class="card-body" id="cotizacionDetallePanel">
+                    <div class="text-muted text-center py-5">
+                        <i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i>
+                        Seleccione una cotizacion.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalLineaCotizacion" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="mdi mdi-format-list-checks me-2"></i>Linea de cotizacion</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmLineaCotizacion" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="cotLineaId" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Orden</label>
+                            <input type="number" class="form-control" id="cotLineaOrden" min="1" value="1" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo</label>
+                            <select class="form-select" id="cotLineaTipo">
+                                <option value="Material">Material</option>
+                                <option value="ManoObra">Mano de obra</option>
+                                <option value="Subcontrato">Subcontrato</option>
+                                <option value="Consumible">Consumible</option>
+                                <option value="Indirecto">Indirecto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Catalogo</label>
+                            <select class="form-select" id="cotLineaCatalogoId">
+                                <option value="">Sin catalogo</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <input type="text" class="form-control" id="cotLineaDescripcion" maxlength="500" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Unidad</label>
+                            <select class="form-select" id="cotLineaUnidadId"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Cantidad</label>
+                            <input type="number" class="form-control" id="cotLineaCantidad" min="0.0001" step="0.0001" value="1" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Precio unitario</label>
+                            <input type="number" class="form-control" id="cotLineaPrecio" min="0" step="1" value="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Merma %</label>
+                            <input type="number" class="form-control" id="cotLineaMerma" min="0" step="0.01" value="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Descuento %</label>
+                            <input type="number" class="form-control" id="cotLineaDescuento" min="0" max="100" step="0.01" value="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Fuente precio</label>
+                            <select class="form-select" id="cotLineaFuente">
+                                <option value="Manual">Manual</option>
+                                <option value="Catalogo">Catalogo</option>
+                                <option value="CotizacionProveedor">Cotizacion proveedor</option>
+                                <option value="Historico">Historico</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Supuestos</label>
+                            <textarea class="form-control" id="cotLineaSupuestos" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control" id="cotLineaNotas" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarLineaCotizacion"><i class="mdi mdi-check"></i> Guardar linea</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+    <script src="~/js/cotizacion.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarCotizaciones === 'function') inicializarCotizaciones();
+        });
+    </script>
+}

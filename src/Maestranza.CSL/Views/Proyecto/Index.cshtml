@@ -4,244 +4,242 @@
 }
 
 @section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
     <style>
-        /* ── Layout 3 paneles ── */
-        .proyecto-workspace {
-            display: flex;
-            height: calc(100vh - 140px);
-            min-height: 400px;
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: var(--border-radius, 0.5rem);
-            overflow: hidden;
-            background: var(--bg-card, #fff);
+        .proy-status-badge {
+            min-width: 2.25rem;
+            text-align: center;
+            font-size: .68rem;
         }
 
-        /* Panel 1 — Proyectos */
-        .proyecto-panel-proyectos {
-            width: 240px;
-            min-width: 200px;
-            flex-shrink: 0;
-            border-right: 1px solid var(--border-color, #e2e8f0);
-            display: flex;
-            flex-direction: column;
-            background: var(--bg-body, #f4f6f9);
-        }
-        .proyecto-panel-proyectos .panel-header {
-            padding: 0.75rem;
-            border-bottom: 1px solid var(--border-color, #e2e8f0);
-        }
-        .proyecto-panel-proyectos .panel-header .btn { font-size: 0.78rem; }
-        .proyecto-lista {
-            flex: 1;
-            overflow-y: auto;
-            padding: 0.25rem;
-        }
-        .proyecto-item {
-            padding: 0.5rem 0.6rem;
-            border-radius: 0.375rem;
-            cursor: pointer;
-            border-left: 3px solid transparent;
-            margin-bottom: 2px;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        .proyecto-item:hover { background: rgba(var(--bs-primary-rgb, 44,82,130), 0.06); }
-        .proyecto-item.active {
-            border-left-color: var(--bs-primary, #2c5282);
-            background: rgba(var(--bs-primary-rgb, 44,82,130), 0.1);
-        }
-        .proyecto-item .pry-codigo { font-size: 0.72rem; color: var(--text-secondary, #64748b); }
-        .proyecto-item .pry-titulo { font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
-        .proyecto-item .pry-cliente { font-size: 0.75rem; color: var(--text-muted, #94a3b8); }
-
-        /* Panel 2 — Secciones */
-        .proyecto-panel-secciones {
-            width: 230px;
-            min-width: 190px;
-            flex-shrink: 0;
-            border-right: 1px solid var(--border-color, #e2e8f0);
-            display: flex;
-            flex-direction: column;
-            background: #fafbfc;
-        }
-        .proyecto-panel-secciones .panel-header {
-            padding: 0.75rem;
-            border-bottom: 1px solid var(--border-color, #e2e8f0);
-        }
-        .seccion-lista {
-            flex: 1;
-            overflow-y: auto;
-            padding: 0.25rem;
-        }
-        .seccion-item {
-            padding: 0.45rem 0.6rem;
-            border-radius: 0.375rem;
-            cursor: pointer;
-            border-left: 3px solid transparent;
-            margin-bottom: 1px;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        .seccion-item:hover { background: rgba(var(--bs-primary-rgb, 44,82,130), 0.06); }
-        .seccion-item.active {
-            border-left-color: var(--bs-primary, #2c5282);
-            background: rgba(var(--bs-primary-rgb, 44,82,130), 0.1);
-        }
-        .seccion-item.disabled { opacity: 0.5; cursor: default; }
-        .seccion-item .sec-icon { font-size: 1rem; flex-shrink: 0; }
-        .seccion-item .sec-body { flex: 1; min-width: 0; }
-        .seccion-item .sec-label { font-size: 0.82rem; font-weight: 600; line-height: 1.2; }
-        .seccion-item .sec-resumen { font-size: 0.7rem; color: var(--text-muted, #94a3b8); line-height: 1.1; }
-
-        /* Panel 3 — Detalle */
-        .proyecto-panel-detalle {
-            flex: 1;
-            overflow-y: auto;
-            padding: 1.25rem;
-        }
-        .proyecto-panel-detalle .detalle-vacio {
+        .proy-empty-state {
+            min-height: 280px;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 100%;
-            color: var(--text-muted, #94a3b8);
+            color: #64748b;
+            text-align: center;
         }
-        .detalle-header {
-            margin-bottom: 1rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 1px solid var(--border-color, #e2e8f0);
-        }
-        .detalle-header h2 { font-size: 1.1rem; margin: 0; }
-        .detalle-campo { margin-bottom: 0.6rem; }
-        .detalle-campo .dc-label { font-size: 0.75rem; color: var(--text-secondary, #64748b); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-        .detalle-campo .dc-valor { font-size: 0.95rem; }
 
-        /* Vacio cuando no hay proyecto seleccionado */
-        .proyecto-panel-secciones.vacio,
-        .proyecto-panel-detalle.vacio {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-muted, #94a3b8);
-            font-size: 0.9rem;
+        .nav-tabs .nav-link {
+            white-space: nowrap;
         }
     </style>
 }
 
-<section class="container-fluid py-3" id="proyectoPage" data-initialized="false">
+<section class="container-fluid py-4" id="proyectoPage" data-initialized="false">
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
         <div class="d-flex align-items-start gap-3">
             <div class="fs-2 text-primary"><i class="mdi mdi-folder-flow"></i></div>
             <div>
                 <h1 class="h3 mb-1">Proyectos</h1>
-                <p class="text-muted mb-0 small">Flujo comercial unificado. Seleccione un proyecto y navegue sus secciones.</p>
+                <p class="text-muted mb-0 small">Flujo comercial desde oportunidad o cotizacion directa.</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-success" id="btnProyIniciarPropuesta">
+                <i class="mdi mdi-file-document-plus-outline"></i>
+                <span>Nuevo proyecto: oportunidad</span>
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btnProyIniciarDirecto">
+                <i class="mdi mdi-clipboard-arrow-right-outline"></i>
+                <span>Directo</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header py-2">
+            <span class="fw-semibold"><i class="mdi mdi-history me-1"></i>Registros recientes</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaProyectos">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Codigo</th>
+                            <th>Titulo</th>
+                            <th>Cliente</th>
+                            <th>Origen</th>
+                            <th>Fase actual</th>
+                            <th>Inicio</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaProyectosBody">
+                        <tr><td colspan="7" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
-    <!-- Layout 3 paneles -->
-    <div class="proyecto-workspace">
-
-        <!-- Panel 1: Lista de proyectos -->
-        <div class="proyecto-panel-proyectos">
-            <div class="panel-header">
-                <div class="d-flex flex-column gap-1">
-                    <button type="button" class="btn btn-success btn-sm w-100" id="btnIniciarPropuesta">
-                        <i class="mdi mdi-file-document-plus-outline"></i> Crear Propuesta
-                    </button>
-                    <button type="button" class="btn btn-outline-primary btn-sm w-100" id="btnIniciarDirecto">
-                        <i class="mdi mdi-clipboard-arrow-right"></i> Cotización Directa
-                    </button>
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="row g-0">
+                <div class="col-lg-3 col-xl-3 border-end bg-light p-3">
+                    <div class="small fw-semibold text-muted text-uppercase mb-2">Fases</div>
+                    <div id="listaFasesProyecto">
+                        <div class="text-muted small py-3">Seleccione un flujo.</div>
+                    </div>
                 </div>
-            </div>
-            <div class="proyecto-lista" id="listaProyectos">
-                <!-- Se llena dinámicamente -->
-            </div>
-        </div>
-
-        <!-- Panel 2: Secciones del proyecto seleccionado -->
-        <div class="proyecto-panel-secciones vacio" id="panelSecciones">
-            Seleccione un proyecto
-        </div>
-
-        <!-- Panel 3: Detalle de la sección seleccionada -->
-        <div class="proyecto-panel-detalle vacio" id="panelDetalle">
-            <div class="detalle-vacio">
-                <span>Seleccione un proyecto y una sección</span>
+                <div class="col-lg-9 col-xl-9 p-3 p-lg-4" id="panelDetalleFaseProyecto">
+                    <div class="proy-empty-state">
+                        <div>
+                            <i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i>
+                            <span>Seleccione un flujo para revisar sus fases.</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Modal: Crear Propuesta -->
-<div class="modal fade" id="modalIniciarPropuesta" tabindex="-1" aria-labelledby="modalIniciarPropuestaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="modalProyPropuesta" tabindex="-1" aria-labelledby="modalProyPropuestaLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalIniciarPropuestaLabel"><i class="mdi mdi-file-document-plus-outline me-2"></i>Crear Propuesta</h5>
+                <h5 class="modal-title" id="modalProyPropuestaLabel"><i class="mdi mdi-file-document-plus-outline me-2"></i>Iniciar con propuesta</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted small mb-3">Se creará una <strong>Oportunidad</strong> y un contenedor de <strong>Proyecto</strong>. El flujo continuará con aprobación, cotización y planificación.</p>
-                <div class="mb-2">
-                    <label class="form-label">Título <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="demoTituloPropuesta" maxlength="220" placeholder="Ej: Ampliación bodega norte" />
-                </div>
-                <div class="mb-2">
-                    <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="demoClientePropuesta" maxlength="120" placeholder="Ej: Faenas del Norte" />
-                </div>
-                <div>
-                    <label class="form-label">Origen</label>
-                    <select class="form-select" id="demoOrigenPropuesta">
-                        <option value="Contacto comercial">Contacto comercial</option>
-                        <option value="Licitación">Licitación</option>
-                        <option value="Referencia interna">Referencia interna</option>
-                        <option value="Otro">Otro</option>
-                    </select>
-                </div>
+                <form id="frmProyPropuesta" autocomplete="off" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Titulo</label>
+                            <input type="text" class="form-control" id="proyPropuestaTitulo" maxlength="220" placeholder="Mantencion linea sur" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Cliente</label>
+                            <div class="input-group">
+                                <select class="form-select" id="proyPropuestaClienteId">
+                                    <option value="">Cargando clientes...</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-primary" id="btnProyNuevoClienteRapido" title="Agregar cliente">
+                                    <i class="mdi mdi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Origen</label>
+                            <div class="input-group">
+                                <select class="form-select" id="proyPropuestaOrigenId">
+                                    <option value="">Cargando origenes...</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-primary" id="btnProyNuevoOrigenRapido" title="Agregar origen">
+                                    <i class="mdi mdi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Departamento aprobador</label>
+                            <div class="input-group">
+                                <select class="form-select" id="proyPropuestaDepartamentoId">
+                                    <option value="">Cargando departamentos...</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-primary" id="btnProyNuevoDepartamentoRapido" title="Agregar departamento">
+                                    <i class="mdi mdi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Monto estimado</label>
+                            <input type="number" class="form-control" id="proyPropuestaMonto" min="0" step="1000" value="12500000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Costo estimado interno</label>
+                            <input type="number" class="form-control" id="proyPropuestaCosto" min="0" step="1000" value="9000000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Plazo respuesta</label>
+                            <input type="date" class="form-control" id="proyPropuestaPlazoRespuesta" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Inicio estimado</label>
+                            <input type="date" class="form-control" id="proyPropuestaFechaInicio" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Entrega estimada</label>
+                            <input type="date" class="form-control" id="proyPropuestaFechaEntrega" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Codigo referencia</label>
+                            <input type="text" class="form-control" id="proyPropuestaCodigoReferencia" maxlength="120" placeholder="Licitacion, OC cliente, referencia interna" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Detalle origen</label>
+                            <input type="text" class="form-control" id="proyPropuestaOrigenDetalle" maxlength="220" placeholder="Correo recibido, visita tecnica, referido..." />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <textarea class="form-control" id="proyPropuestaDescripcion" rows="3" maxlength="2000"></textarea>
+                        </div>
+                    </div>
+                </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-success" id="btnDemoAgregarPropuesta"><i class="mdi mdi-plus"></i> Crear proyecto</button>
+                <button type="button" class="btn btn-success" id="btnProyCrearPropuesta"><i class="mdi mdi-send-check-outline"></i> Crear y enviar a aprobacion</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal: Cotización Directa -->
-<div class="modal fade" id="modalIniciarDirecto" tabindex="-1" aria-labelledby="modalIniciarDirectoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="modalProyDirecto" tabindex="-1" aria-labelledby="modalProyDirectoLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalIniciarDirectoLabel"><i class="mdi mdi-clipboard-arrow-right me-2"></i>Cotización Directa</h5>
+                <h5 class="modal-title" id="modalProyDirectoLabel"><i class="mdi mdi-clipboard-arrow-right-outline me-2"></i>Cotizacion directa</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted small mb-3">Se creará una <strong>Cotización directa</strong> y un contenedor de <strong>Proyecto</strong>. Las fases de oportunidad y aprobación quedan como "No aplica".</p>
-                <div class="mb-2">
-                    <label class="form-label">Título <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="demoTituloDirecto" maxlength="220" placeholder="Ej: Servicio de emergencia" />
-                </div>
-                <div>
-                    <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="demoClienteDirecto" maxlength="120" placeholder="Ej: Minera Atacama" />
-                </div>
+                <form id="frmProyDirecto" autocomplete="off" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Titulo</label>
+                            <input type="text" class="form-control" id="proyDirectoTitulo" maxlength="220" placeholder="Servicio correctivo bomba RA-02" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Cliente</label>
+                            <select class="form-select" id="proyDirectoClienteId">
+                                <option value="">Cargando clientes...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Validez dias</label>
+                            <input type="number" class="form-control" id="proyDirectoValidez" min="1" value="15" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Total estimado</label>
+                            <input type="number" class="form-control" id="proyDirectoMonto" min="0" step="1000" value="7800000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Forma pago</label>
+                            <input type="text" class="form-control" id="proyDirectoFormaPago" maxlength="160" value="50% anticipo, 50% entrega" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <textarea class="form-control" id="proyDirectoDescripcion" rows="3" maxlength="2000"></textarea>
+                        </div>
+                    </div>
+                </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btnDemoAgregarDirecto"><i class="mdi mdi-plus"></i> Crear proyecto</button>
+                <button type="button" class="btn btn-primary" id="btnProyCrearDirecto"><i class="mdi mdi-plus"></i> Crear cotizacion</button>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
     <script src="~/js/proyecto.js" asp-append-version="true"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            if (typeof inicializarProyecto === 'function') inicializarProyecto();
+            if (typeof inicializarProyectos === 'function') inicializarProyectos();
         });
     </script>
 }

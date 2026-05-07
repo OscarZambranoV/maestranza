@@ -15,9 +15,9 @@
     string activeGroup = "";
     if (currentController != null)
     {
-        if (new[] { "Proyecto", "ProyectoGpt55", "Cliente", "Proveedor", "Giro", "OrigenOportunidad", "EstadoOportunidad", "Oportunidad", "PreCotizacion" }.Contains(currentController)) activeGroup = "administrativa";
-        else if (new[] { "Articulo", "TipoBien", "Marca", "TipoArticulo", "EstadoArticulo", "CategoriaArticulo", "Factura", "UbicacionPlanta", "Planta", "Prestamo" }.Contains(currentController)) activeGroup = "inventario";
-        else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
+        if (new[] { "Proyecto", "ProyectoGpt55", "Cliente", "Proveedor", "Giro", "OrigenOportunidad", "EstadoOportunidad", "AprobacionOportunidad", "Oportunidad", "PreCotizacion", "Cotizacion", "PagoCliente", "CategoriaManoObra" }.Contains(currentController)) activeGroup = "administrativa";
+        else if (new[] { "Articulo", "TipoBien", "Marca", "TipoArticulo", "EstadoArticulo", "CategoriaArticulo", "Factura", "UbicacionPlanta", "Planta", "Prestamo", "CategoriaMaterial", "Material" }.Contains(currentController)) activeGroup = "inventario";
+        else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "UnidadMedida", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
     }
 }
 <!DOCTYPE html>
@@ -119,7 +119,7 @@
                                     <i class="mdi mdi-chevron-down accordion-icon"></i>
                                 </button>
                                 <div class="nav-accordion-content" @if (activeGroup == "administrativa") { <text>style="max-height: 2000px;"</text> }>
-                                    <a href="@Url.Action("Index", "Proyecto")" class="nav-item @(string.Equals(currentController, "Proyecto", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                    <a href="@Url.RouteUrl("proyectos")" class="nav-item @(string.Equals(currentController, "Proyecto", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-folder-flow"></i>
                                         <span>Proyectos</span>
                                     </a>
@@ -147,13 +147,25 @@
                                         <i class="mdi mdi-tag"></i>
                                         <span>Estados oportunidad</span>
                                     </a>
+                                    <a href="@Url.Action("Index", "AprobacionOportunidad")" class="nav-item @(string.Equals(currentController, "AprobacionOportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-account-check-outline"></i>
+                                        <span>Aprobación oportunidad</span>
+                                    </a>
                                     <a href="@Url.Action("Index", "Oportunidad")" class="nav-item @(string.Equals(currentController, "Oportunidad", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-file-document-outline"></i>
                                         <span>Oportunidad de Negocio</span>
                                     </a>
-                                    <a href="@Url.Action("Index", "PreCotizacion")" class="nav-item @(string.Equals(currentController, "PreCotizacion", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                    <a href="@Url.Action("Index", "Cotizacion")" class="nav-item @(string.Equals(currentController, "Cotizacion", StringComparison.OrdinalIgnoreCase) || string.Equals(currentController, "PreCotizacion", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-clipboard-text"></i>
                                         <span>Cotizaciones</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "PagoCliente")" class="nav-item @(string.Equals(currentController, "PagoCliente", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa" data-module-code="FACTURACLIENTE.VIEW">
+                                        <i class="mdi mdi-cash-check"></i>
+                                        <span>Pagos de clientes</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "CategoriaManoObra")" class="nav-item @(string.Equals(currentController, "CategoriaManoObra", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
+                                        <i class="mdi mdi-account-hard-hat-outline"></i>
+                                        <span>Categorias mano obra</span>
                                     </a>
                                 </div>
                             </div>
@@ -194,6 +206,14 @@
                                         <i class="mdi mdi-swap-horizontal"></i>
                                         <span>Prestamos</span>
                                     </a>
+                                    <a href="@Url.Action("Index", "CategoriaMaterial")" class="nav-item @(string.Equals(currentController, "CategoriaMaterial", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario">
+                                        <i class="mdi mdi-tag-multiple-outline"></i>
+                                        <span>Categorias material</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "Material")" class="nav-item @(string.Equals(currentController, "Material", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="inventario">
+                                        <i class="mdi mdi-hexagon-multiple-outline"></i>
+                                        <span>Materiales</span>
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -220,6 +240,10 @@
                                     <a href="@Url.Action("Index", "Departamento")" class="nav-item @(string.Equals(currentController, "Departamento", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
                                         <i class="mdi mdi-sitemap"></i>
                                         <span>Departamentos</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "UnidadMedida")" class="nav-item @(string.Equals(currentController, "UnidadMedida", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-ruler"></i>
+                                        <span>Unidades de medida</span>
                                     </a>
                                     <a href="@Url.Action("Index", "Rol")" class="nav-item @(string.Equals(currentController, "Rol", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
                                         <i class="mdi mdi-shield-lock"></i>

@@ -2,23 +2,21 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Maestranza.BL.Servicios;
 using Maestranza.CSL.Models;
-using Maestranza.CSL.Models.ViewModels;
-using Maestranza.CSL.Models.ViewModels.Catalogo;
 
 namespace Maestranza.CSL.Controllers;
 
 public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
-    private readonly IProductoServicio _productos;
+    private readonly IProyectoFlujoServicio _proyectoFlujoServicio;
 
-    public HomeController(ILogger<HomeController> logger, IProductoServicio productos)
+    public HomeController(ILogger<HomeController> logger, IProyectoFlujoServicio proyectoFlujoServicio)
     {
         _logger = logger;
-        _productos = productos;
+        _proyectoFlujoServicio = proyectoFlujoServicio;
     }
 
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public IActionResult Index()
     {
         if (!HttpContext.Session.GetInt32(SessionKeys.UserId).HasValue)
         {
@@ -31,18 +29,23 @@ public class HomeController : Controller
             return RedirectToAction("Login", "Auth");
         }
 
-        var catalogo = await _productos.ObtenerCatalogoAsync(cancellationToken).ConfigureAwait(false);
-        var modelo = new InicioViewModel
-        {
-            Productos = catalogo.Select(p => new ProductoViewModel
-            {
-                Id = p.Id,
-                Nombre = p.Nombre,
-                Precio = p.Precio
-            }).ToList()
-        };
+        return View();
+    }
 
-        return View(modelo);
+    [HttpGet]
+    public async Task<IActionResult> DashboardComercial(CancellationToken cancellationToken)
+    {
+        var tenantId = HttpContext.Session.GetInt32(SessionKeys.EmpresaId);
+        var usuarioId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var esAdminEmpresa = HttpContext.Session.GetInt32(SessionKeys.IsAdminEmpresa) == 1
+            || HttpContext.Session.GetInt32(SessionKeys.IsSuperAdmin) == 1;
+        var data = await _proyectoFlujoServicio.ObtenerDashboardAsync(tenantId.Value, usuarioId.Value, esAdminEmpresa, cancellationToken);
+        return Json(data);
     }
 
     public IActionResult Privacy()

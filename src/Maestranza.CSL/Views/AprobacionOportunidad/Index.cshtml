@@ -1,0 +1,110 @@
+@{
+    ViewData["Title"] = "Aprobacion de oportunidades";
+    Layout = "_Layout";
+}
+
+<section class="container-fluid py-4" id="aprobacionOportunidadPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-account-check-outline"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Aprobacion de oportunidades</h1>
+                <p class="text-muted mb-0 small">Define a que departamento o rol se envia una propuesta antes de crear cotizacion.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevaEtapaAprobacion">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nueva etapa</span>
+        </button>
+    </div>
+
+    <div class="alert alert-light border small">
+        La oportunidad queda en curso hasta que el jefe o rol configurado apruebe el paso pendiente. Si no hay etapas configuradas, el envio a aprobacion se bloquea.
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-numbered me-1"></i>Ruta de aprobacion</span>
+            <span class="badge bg-secondary" id="badgeConteoEtapasAprobacion">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-end">Orden</th>
+                            <th>Departamento</th>
+                            <th>Jefe departamento</th>
+                            <th>Rol requerido</th>
+                            <th>Obligatoria</th>
+                            <th class="text-end">SLA horas</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaEtapasAprobacionBody">
+                        <tr><td colspan="7" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalEtapaAprobacion" tabindex="-1" aria-labelledby="modalEtapaAprobacionLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalEtapaAprobacionLabel"><i class="mdi mdi-account-check-outline me-2"></i>Nueva etapa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idEtapaAprobacion" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Orden <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="ordenEtapaAprobacion" min="1" step="1" value="1" />
+                        </div>
+                        <div class="col-md-9">
+                            <label class="form-label">Departamento aprobador <span class="text-danger">*</span></label>
+                            <select class="form-select" id="departamentoEtapaAprobacion">
+                                <option value="">Cargando...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Rol requerido</label>
+                            <select class="form-select" id="rolEtapaAprobacion">
+                                <option value="">Sin rol especifico</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">SLA horas</label>
+                            <input type="number" class="form-control" id="plazoEtapaAprobacion" min="1" step="1" placeholder="Ej: 24" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="obligatoriaEtapaAprobacion" checked />
+                                <label class="form-check-label" for="obligatoriaEtapaAprobacion">Etapa obligatoria</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarEtapaAprobacion">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/aprobacion-oportunidad.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarAprobacionOportunidad === 'function') inicializarAprobacionOportunidad();
+        });
+    </script>
+}

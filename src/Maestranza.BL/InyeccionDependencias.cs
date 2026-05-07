@@ -31,13 +31,26 @@ public static class InyeccionDependencias
 
         services.AddScoped<IProductoServicio, ProductoServicio>();
         services.AddScoped<IPagoEmpresaServicio, PagoEmpresaServicio>();
+        services.AddScoped<IPagoClienteServicio, PagoClienteServicio>();
         services.AddScoped<IOportunidadServicio, OportunidadServicio>();
+        services.AddScoped<IProyectoFlujoServicio, ProyectoFlujoServicio>();
+        services.AddScoped<IAprobacionOportunidadServicio, AprobacionOportunidadServicio>();
+        services.AddScoped<IAdjuntoServicio, AdjuntoServicio>();
         services.AddScoped<IOrigenOportunidadServicio, OrigenOportunidadServicio>();
         services.AddScoped<IEstadoOportunidadServicio, EstadoOportunidadServicio>();
         services.AddScoped<IProveedorServicio, ProveedorServicio>();
         services.AddScoped<IGiroServicio, GiroServicio>();
         services.AddScoped<IClienteServicio, ClienteServicio>();
         services.AddScoped<IPlanAdminServicio, PlanAdminServicio>();
+        services.AddScoped<IDepartamentoServicio, DepartamentoServicio>();
+        services.AddScoped<IRolServicio, RolServicio>();
+        services.AddScoped<IUsuarioServicio, UsuarioServicio>();
+        services.AddScoped<IUnidadMedidaServicio, UnidadMedidaServicio>();
+        services.AddScoped<ICategoriaMaterialServicio, CategoriaMaterialServicio>();
+        services.AddScoped<ICategoriaManoObraServicio, CategoriaManoObraServicio>();
+        services.AddScoped<ICotizacionServicio, CotizacionServicio>();
+        services.AddScoped<IMaterialServicio, MaterialServicio>();
+        services.AddScoped<IMaterialProveedorServicio, MaterialProveedorServicio>();
         return services;
     }
 }

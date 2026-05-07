@@ -1,0 +1,153 @@
+@{
+    ViewData["Title"] = "Roles";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
+}
+
+<section class="container-fluid py-4" id="rolPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-shield-account"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Roles y permisos</h1>
+                <p class="text-muted mb-0 small">Administracion de acceso por empresa.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevoRol">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nuevo rol</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoRoles">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0" id="tablaRoles">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Codigo</th>
+                            <th>Nombre</th>
+                            <th>Descripcion</th>
+                            <th>Tipo</th>
+                            <th class="text-center">Permisos</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaRolesBody">
+                        <tr><td colspan="6" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalRol" tabindex="-1" aria-labelledby="modalRolLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalRolLabel"><i class="mdi mdi-shield-account me-2"></i>Nuevo rol</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmRol" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idRol" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Codigo</label>
+                            <input type="text" class="form-control" id="codigoRol" maxlength="80" placeholder="ADMIN, VENTAS" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreRol" maxlength="140" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <textarea class="form-control" id="descripcionRol" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="esAdminTenantRol">
+                                <label class="form-check-label" for="esAdminTenantRol">Administrador tenant</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarRol">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPermisosRol" tabindex="-1" aria-labelledby="modalPermisosRolLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalPermisosRolLabel"><i class="mdi mdi-shield-check me-2"></i>Permisos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="permisoRolId" value="0" />
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="badge bg-light text-dark border" id="badgePermisosRol">0 permisos</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Acciones masivas">
+                        <button type="button" class="btn btn-outline-success" id="btnMarcarPermisos">
+                            <i class="mdi mdi-checkbox-multiple-marked-outline"></i>
+                            <span>Marcar</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnDesmarcarPermisos">
+                            <i class="mdi mdi-checkbox-multiple-blank-outline"></i>
+                            <span>Desmarcar</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0" id="tablaPermisosRol">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Recurso</th>
+                                <th>Codigo</th>
+                                <th>Accion</th>
+                                <th>Descripcion</th>
+                                <th style="width: 170px;">Alcance</th>
+                                <th class="text-center" style="width: 90px;">Asignado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaPermisosRolBody">
+                            <tr><td colspan="6" class="text-muted text-center py-3">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarPermisosRol">
+                    <i class="mdi mdi-check"></i> Guardar permisos
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+    <script src="~/js/rol.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarRol === 'function') inicializarRol();
+        });
+    </script>
+}

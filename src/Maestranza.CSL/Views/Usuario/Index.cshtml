@@ -1,0 +1,145 @@
+@{
+    ViewData["Title"] = "Usuarios";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
+}
+
+<section class="container-fluid py-4" id="usuarioPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-account-group"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Usuarios</h1>
+                <p class="text-muted mb-0 small">
+                    Administracion de usuarios y acceso por empresa.
+                </p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevoUsuario">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nuevo usuario</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoUsuarios">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0" id="tablaUsuarios">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Cargo</th>
+                            <th>Depto.</th>
+                            <th>Roles</th>
+                            <th>Estado</th>
+                            <th>Ultimo acceso</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaUsuariosBody">
+                        <tr><td colspan="8" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Usuario (crear / editar) con deptos y roles inline -->
+<div class="modal fade" id="modalUsuario" tabindex="-1" aria-labelledby="modalUsuarioLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalUsuarioLabel"><i class="mdi mdi-account-plus me-2"></i>Nuevo usuario</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmUsuario" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idUsuario" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="emailUsuario" maxlength="180" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre completo <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreCompleto" maxlength="220" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">RUT</label>
+                            <input type="text" class="form-control" id="rutUsuario" maxlength="20" placeholder="12.345.678-9" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Cargo</label>
+                            <input type="text" class="form-control" id="cargoUsuario" maxlength="160" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Telefono</label>
+                            <input type="text" class="form-control" id="telefonoUsuario" maxlength="60" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Celular</label>
+                            <input type="text" class="form-control" id="celularUsuario" maxlength="60" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select" id="estadoUsuario">
+                                <option value="Activo">Activo</option>
+                                <option value="Invitado">Invitado</option>
+                                <option value="Bloqueado">Bloqueado</option>
+                                <option value="Suspendido">Suspendido</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8" id="campoPassword">
+                            <label class="form-label">Password inicial</label>
+                            <input type="password" class="form-control" id="passwordUsuario" maxlength="100" />
+                            <div class="form-text">Si se deja vacio, se usara el email como password inicial.</div>
+                        </div>
+                    </div>
+                </form>
+
+                <hr class="my-3" />
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="mb-2"><i class="mdi mdi-sitemap me-1"></i>Departamentos</h6>
+                        <div id="contenedorDeptos">
+                            <p class="text-muted small">Cargando...</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-2"><i class="mdi mdi-shield-account me-1"></i>Roles</h6>
+                        <div id="contenedorRoles">
+                            <p class="text-muted small">Cargando...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarUsuario">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+    <script src="~/js/usuario.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarUsuario === 'function') inicializarUsuario();
+        });
+    </script>
+}

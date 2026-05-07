@@ -90,6 +90,11 @@ app.UseMiddleware<ValidarSuscripcionEmpresaMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(
+    name: "proyectos",
+    pattern: "Proyectos/{action=Index}",
+    defaults: new { controller = "Proyecto", action = "Index" });
+
+app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 

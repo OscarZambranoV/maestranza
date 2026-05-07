@@ -1,0 +1,97 @@
+@{
+    ViewData["Title"] = "Pagos de clientes";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true" />
+}
+
+<section class="container-fluid py-4" id="pagoClientePage">
+    <div class="page-header mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-cash-check"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Pagos de clientes</h1>
+                <p class="text-muted mb-0 small">Cobranza de facturas emitidas por la empresa a sus clientes.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+            <div class="border rounded p-3 h-100">
+                <div class="small text-muted">Facturas activas</div>
+                <div class="h4 mb-0" id="resumenPagoClienteFacturas">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="border rounded p-3 h-100">
+                <div class="small text-muted">Pendientes</div>
+                <div class="h4 mb-0 text-warning" id="resumenPagoClientePendientes">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="border rounded p-3 h-100">
+                <div class="small text-muted">Vencidas</div>
+                <div class="h4 mb-0 text-danger" id="resumenPagoClienteVencidas">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="border rounded p-3 h-100">
+                <div class="small text-muted">Pagadas</div>
+                <div class="h4 mb-0 text-success" id="resumenPagoClientePagadas">0</div>
+            </div>
+        </div>
+        <div class="col-12 col-lg">
+            <div class="border rounded p-3 h-100">
+                <div class="small text-muted">Saldo pendiente</div>
+                <div class="h4 mb-0" id="resumenPagoClienteSaldo">$0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Listado de facturas</h5>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnExportarPagosCliente">
+                <i class="mdi mdi-download"></i> Exportar CSV
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 mb-3" role="group">
+                <button type="button" class="btn btn-sm btn-primary pago-cliente-filtro" data-estado="TODOS">Todos</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary pago-cliente-filtro" data-estado="PENDIENTE">Pendientes</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary pago-cliente-filtro" data-estado="VENCIDO">Vencidas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary pago-cliente-filtro" data-estado="PAGADO">Pagadas</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle" id="tablaPagosCliente">
+                    <thead>
+                        <tr>
+                            <th>Factura</th>
+                            <th>Cliente</th>
+                            <th>Proyecto</th>
+                            <th>Emision</th>
+                            <th>Vencimiento</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Pagado</th>
+                            <th class="text-end">Saldo</th>
+                            <th>Estado</th>
+                            <th class="text-end">Accion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyPagosCliente">
+                        <tr><td colspan="10" class="text-center text-muted py-4">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+    <script src="~/js/pago-cliente.js" asp-append-version="true"></script>
+}

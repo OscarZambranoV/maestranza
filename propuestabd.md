@@ -32,7 +32,7 @@
 |---|---|---|
 | 1 | `Cliente`, `DireccionCliente`, `ContactoCliente` | ✅ |
 | 2 | `Proveedor`, `Giro`, `DireccionProveedor`, `ContactoProveedor` | ✅ |
-| 3 | `SuscripcionTenant`, `PagoSuscripcion`, `PlanSuscripcion` (Super Admin) | ✅ |
+| 3 | `SuscripcionTenant`, `PagoSuscripcion`, `PlanSuscripcion` y permisos opcionales por plan (Super Admin) | ✅ |
 | 4 | Campos de pago en `Proyecto` (admin del tenant) | ✅ |
 | 5 | `Usuario`, `Departamento`, `UsuarioDepartamento` | ✅ |
 | 6 | `Tenant`, `DireccionTenant` | ✅ |
@@ -142,17 +142,17 @@ Catálogo de giros comerciales/económicos usado por proveedores. Permite normal
 > del Super Admin para administrar la facturación de la plataforma a cada
 > empresa.
 
-> **Cupo de usuarios y precio (carga en servidor)**  
-> Una empresa pequeña (p. ej. ~30 personas con acceso al sistema) ejerce mucha
-> menos presión sobre autenticación, consultas y almacenamiento que una con
-> cientos de usuarios activos. Por eso el modelo relaciona explícitamente un
-> **límite contractual de usuarios** con la suscripción: el **`MontoMensual`**
-> puede (y debe poder) diferir entre tenants según ese cupo y el plan elegido,
-> aún usando el mismo nombre de plan base. La BL valida contra el cupo al habilitar nuevos usuarios del tenant salvo política especial acordada (Super Admin).
+> **Cupo de usuarios/trabajadores y precio (carga en servidor)**  
+> Los planes comerciales se definen principalmente por el **límite contractual
+> de usuarios/trabajadores**: base 50, 100, 150 y los tramos que el Super Admin
+> vaya creando desde el CRUD. El **`MontoMensual`** puede diferir entre tenants
+> según ese cupo y el precio pactado. La BL valida contra el cupo al habilitar
+> nuevos usuarios del tenant salvo política especial acordada por Super Admin.
 
 ### `SuscripcionTenant` ⚑ (global, apunta al `Tenant`)
 - `TenantId` (FK al tenant)
-- `Plan` (Standard / Pro / Enterprise — definible; texto libre alineado con el valor comercial registrado en el catálogo `PlanSuscripcion` cuando se use ese catálogo en la aplicación)
+- `PlanSuscripcionId` (FK nullable a `PlanSuscripcion`; referencia al SKU comercial usado como base al crear/actualizar la suscripción. Nullable por compatibilidad/migraciones; cuando venga informado, `SuscripcionTenant.Plan` queda como snapshot textual/backcompat del plan pactado)
+- `Plan` (snapshot textual del plan/cupo contratado, ej. `BASE_50`, `BASE_100`, `BASE_150`; alineado con el valor comercial registrado en el catálogo `PlanSuscripcion` cuando se use ese catálogo en la aplicación)
 - `LimiteUsuarios` (INTEGER nullable; máximo de **usuarios de ese tenant habilitados** que pueden tener acceso operativo; cuenta filas `Usuario` del tenant con `bHabilitado = 1` y contexto válido para login estándar, excluyendo Super Admin. **`NULL`** = sin tope contractual acordado en BD, uso típico de contratos Enterprise o migraciones; el Super Admin negocia el precio vía `MontoMensual` y vigilancia manual si aplica)
 - `MontoMensual` (debe poder reflejar el precio pactado por plan + cupo; dos empresas con el mismo `Plan` pueden pagar montos distintos si tienen cupos de usuarios diferentes)
 - `Moneda` (default `'CLP'`)
@@ -208,32 +208,58 @@ Catálogo de giros comerciales/económicos usado por proveedores. Permite normal
 > - Si vence sin pago, se actualiza a `Vencido`. Política de cuántos
 >   vencidos consecutivos disparan `Suspendida` se define más adelante.
 
-### `PlanSuscripcion` ⚑ (catálogo global, Super Admin)
-> Tabla **sin `TenantId`**: define los planes comerciales ofrecidos. El texto
-> almacenado en `SuscripcionTenant.Plan` debe coincidir (misma convención de
-> mayúsculas/minúsculas que se use en operación; la BL puede normalizar por
-> `trim`/`lower` solo donde se acuerde explícitamente).
+### `PlanSuscripcion` ⚑ (catálogo global editable, Super Admin)
+> Tabla **sin `TenantId`**: define los tramos comerciales ofrecidos según
+> cantidad de usuarios/trabajadores incluidos. El Super Admin administra este
+> catálogo desde un CRUD: puede crear planes base 50, 100, 150, 200, etc.,
+> editar título, descripción, monto de referencia, orden y habilitación. El
+> texto almacenado en `SuscripcionTenant.Plan` queda como snapshot para
+> historial/backcompat y debe coincidir con la convención operativa del catálogo
+> cuando se cree o actualice una suscripción.
 - `Plan` (texto corto único entre habilitados; es el mismo identificador lógico
-  que figura en `SuscripcionTenant.Plan`, ej. `Standard`, `Pro`, `Enterprise`)
+  que figura en `SuscripcionTenant.Plan`, ej. `BASE_50`, `BASE_100`, `BASE_150`)
 - `Titulo` (etiqueta para listados/UI; puede repetir `Plan` o ampliarlo)
 - `Descripcion` (opcional)
 - `MontoMensualReferencia` (referencia orientativa para nuevas suscripciones;
   la suscripción vigente sigue usando `SuscripcionTenant.MontoMensual`; el precio
-  final por empresa suele combinarse con el cupo de usuarios contratado)
+  final por empresa puede ajustarse antes de contratar)
 - `LimiteUsuariosReferencia` (INTEGER nullable; cupo típico asociado a ese SKU en
-  el catálogo, ej. 30 / 100 / 500; se copia como valor **inicial** a
+  el catálogo, ej. 50 / 100 / 150; se copia como valor **inicial** a
   `SuscripcionTenant.LimiteUsuarios` en el alta estándar, rectificable por el Super Admin
   antes de firmar cobro; **`NULL`** = el catálogo no fija cupo por defecto y se define solo en cada `SuscripcionTenant`)
 - `Orden` (orden de presentación en listados)
 >
-> Si se venden varios cupos con el mismo nombre comercial (“Standard para 30
-> usuarios” vs “Standard para 500”), en implementación hay que evitar conflicto en
-> el catálogo: o bien **`Plan`** distingue el SKU (`Standard`, `Standard_500`, …),
-> o bien el índice único en BD pasa a ser **compuesto** sobre (`Plan`,
-> `LimiteUsuariosReferencia`). Quien ejecute DDL lo deja explicitado en scripts.
+> Regla de producto: si el plan se diferencia por cupo, el código `Plan` también
+> debe diferenciarlo (`BASE_50`, `BASE_100`, `BASE_150`, …). El CRUD no debe crear
+> dos planes habilitados con el mismo `Plan`.
 >
 > Columnas estándar del dominio: `bHabilitado`, `FechaCreacion`, `UsuarioCreacion`,
 > `FechaModificacion`, `UsuarioModificacion`.
+
+### `PlanSuscripcionPermiso` ⚑ (opcional/futuro, catálogo global)
+Tabla puente global para definir permisos/módulos por plan solo si más adelante
+se decide vender planes con capacidades funcionales distintas. Con la decisión
+actual, los planes se diferencian por **límite de usuarios/trabajadores**, por
+lo que el alta estándar de empresa puede sembrar el mismo set funcional base
+para todos los planes habilitados y controlar únicamente el cupo por
+`SuscripcionTenant.LimiteUsuarios`.
+
+- `PlanSuscripcionId` (FK a `PlanSuscripcion`)
+- `PermisoId` (FK a `Permiso`)
+- `Scope` (`own` / `department` / `tenant`; alcance máximo permitido por el plan para ese permiso)
+
+> Restricción: combinación única `(PlanSuscripcionId, PermisoId, Scope)` entre
+> habilitados.
+>
+> Uso futuro: si el negocio activa planes por capacidades, al crear una empresa
+> desde Super Admin la BL podrá tomar el `PlanSuscripcionId`, leer
+> `PlanSuscripcionPermiso` y usarlo como catálogo permitido para sembrar
+> `RolPermiso`. Mientras los planes sean solo por cupo, esta tabla puede quedar
+> vacía.
+>
+> Si `PlanSuscripcionId` está NULL por migración legacy, la BL puede caer a una
+> política compatible: resolver por `SuscripcionTenant.Plan` o permitir el set
+> completo hasta que el Super Admin regularice la suscripción.
 
 ---
 
@@ -744,11 +770,31 @@ Datos comerciales:
 - `PlazoEjecucionDiasHabiles` (entero)
 - `FechaEstimadaInicio`, `FechaEstimadaEntrega` (DATE; calculada por la BL respetando `Feriado`)
 
-Condiciones comerciales (libres):
-- `FormaPago` (TEXT libre)
+Condiciones comerciales:
+- `FormaPagoId` (FK nullable a `FormaPago`; condicion comercial pactada)
+- `FormaPago` (TEXT snapshot/libre para preservar el texto enviado al cliente)
 - `CondicionesComerciales` (TEXT libre)
 - `NotasInternas` (TEXT libre; **no** se imprime al cliente)
 - `NotasCliente` (TEXT libre; sí se imprime)
+
+### `FormaPago`
+
+Catalogo por tenant para estandarizar condiciones comerciales de cotizaciones y
+change orders sin perder el texto historico enviado al cliente.
+
+- `Codigo` (varchar 40; unico por tenant entre habilitados)
+- `Nombre` (varchar 120)
+- `Descripcion` (TEXT)
+- `Tipo` (`Contado` / `Credito` / `Anticipo` / `ContraEntrega` / `Mixta` / `Otro`)
+- `DiasVencimiento` (integer nullable; usado para credito)
+- `PorcentajeAnticipo` (numeric 9,4 nullable; 0 a 100)
+- `NumeroCuotas` (integer nullable/default 1)
+- `IntervaloDiasCuotas` (integer nullable)
+- `TextoPlantilla` (TEXT nullable; texto sugerido para el snapshot)
+- `Orden`, `bEsFormaSistema`, `bHabilitado` y auditoria
+
+Seeds base por tenant: `CONTADO`, `CREDITO_30`,
+`ANTICIPO_50_SALDO_ENTREGA`, `ANTICIPO_30_SALDO_ENTREGA`, `OTRO`.
 
 Cálculos económicos (todos en `Moneda`, default `'CLP'`):
 - `Moneda` (default `'CLP'`)
@@ -1167,8 +1213,9 @@ Estado y aprobación:
 - `ContactoClienteRespondioId` (FK opcional a `ContactoCliente`)
 - `ComentarioRespuestaCliente` (libre)
 
-Condiciones (libres):
-- `FormaPago` (TEXT libre; default: hereda del proyecto)
+Condiciones:
+- `FormaPagoId` (FK nullable a `FormaPago`; default: hereda de la cotizacion/proyecto cuando aplique)
+- `FormaPago` (TEXT snapshot/libre; default: hereda del proyecto)
 - `CondicionesComerciales` (TEXT libre)
 - `NotasInternas` (TEXT libre)
 - `NotasCliente` (TEXT libre)
@@ -3230,6 +3277,12 @@ Facturación y anulación:
 - **Pagos simples en la misma tabla**: no se crea `PagoFacturaCliente` por
   ahora. Si el cliente final requiere historial detallado de pagos, se agrega
   una tabla hija después.
+- **Pantalla de cobranza**: la ruta `PagoCliente` lista `FacturaCliente`
+  habilitadas no anuladas y permite marcar pago total/parcial o volver a por
+  pagar, reutilizando la logica visual de `PagoEmpresa`.
+- **Permisos de cobranza**: el listado usa `facturaCliente.view`; las acciones
+  de registrar/editar/revertir pago usan `facturaCliente.pay`. Para tenants
+  existentes, aplicar `sql/08-pago-cliente-permisos.sql`.
 - **Resumen en `Proyecto`**: los campos `EstadoPagoCliente`,
   `MontoCobrado`, `FechaPagoCliente` y `NotasPago` se mantienen como resumen
   consolidado para pantallas/reportes rápidos. Con facturas habilitadas, la
@@ -3509,7 +3562,7 @@ No auditar por defecto:
 - **Sin integración SII / sin portal cliente** por ahora. `FacturaCliente`
   queda preparada con metadata DTE nullable para una integración SII futura,
   pero el MVP no emite ni consulta documentos tributarios electrónicos.
-- **Pagos plataforma**: tablas globales `SuscripcionTenant` + `PagoSuscripcion`; catálogo `PlanSuscripcion` alineado a `SuscripcionTenant.Plan`, con **`LimiteUsuariosReferencia`** y **`MontoMensualReferencia`** para precios diferenciados según tamaño/cupo de usuarios (proxy de carga en servidor frente al mismo nombre de plan).
+- **Pagos plataforma**: tablas globales `SuscripcionTenant` + `PagoSuscripcion`; catálogo editable `PlanSuscripcion` alineado a `SuscripcionTenant.Plan`, con **`LimiteUsuariosReferencia`** y **`MontoMensualReferencia`** para precios diferenciados por cantidad de usuarios/trabajadores contratados (`BASE_50`, `BASE_100`, `BASE_150`, etc.). `PlanSuscripcionPermiso` queda como extensión opcional si más adelante se venden capacidades funcionales distintas por plan.
 - **Pagos proyecto**: resumen consolidado en `Proyecto`; pagos simples en
   `FacturaCliente`; sin tabla hija `PagoFacturaCliente` por ahora.
 - **Suscripción pausable**: estado `Pausada` + bloqueo de login con mensaje

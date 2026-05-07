@@ -441,33 +441,36 @@ function gptRenderFases(flujo) {
     }
 
     const fases = gptObtenerFases(flujo);
-    cont.innerHTML = fases.map(function (fase) {
-        const active = fase.tipo === gptFaseActiva ? ' active' : '';
-        const noAplica = fase.estado === 'no_aplica' ? ' no-aplica' : '';
-        return `<div class="fase-gpt-item${active}${noAplica}" data-fase="${gptAttr(fase.tipo)}">
-            <div class="fase-gpt-title">
-                <i class="mdi ${gptAttr(fase.icono)}"></i>
-                <span>${gptEsc(fase.etiqueta)}</span>
+    cont.innerHTML = '<div class="list-group list-group-flush border-0">' + fases.map(function (fase) {
+        const active = fase.tipo === gptFaseActiva ? ' active border-start border-4 border-primary rounded-0' : ' list-group-item-action';
+        const noAplica = fase.estado === 'no_aplica' ? ' opacity-50' : '';
+        return `<button type="button" class="list-group-item border-0 border-bottom${active}${noAplica} py-2" data-fase="${gptAttr(fase.tipo)}">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+                <div class="fw-semibold small"><i class="mdi ${gptAttr(fase.icono)} me-1"></i>${gptEsc(fase.etiqueta)}</div>
                 ${gptBadgeEstado(fase.estado)}
             </div>
-            <small class="fase-gpt-summary">${gptEsc(fase.resumen)}</small>
-        </div>`;
-    }).join('');
+            <div class="text-muted" style="font-size: 0.8rem;">${gptEsc(fase.resumen)}</div>
+        </button>`;
+    }).join('') + '</div>';
 }
 
 function gptRenderKpis(items) {
-    return `<div class="gpt-kpi-grid">${items.map(function (i) {
-        return `<div class="gpt-kpi">
-            <div class="gpt-kpi-label">${gptEsc(i.label)}</div>
-            <div class="gpt-kpi-value">${gptEsc(i.value)}</div>
+    return `<div class="row g-3 mb-3">${items.map(function (i) {
+        return `<div class="col-sm-6 col-md-3">
+            <div class="card h-100 border-light shadow-sm">
+                <div class="card-body p-2 text-center">
+                    <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.7rem;">${gptEsc(i.label)}</div>
+                    <div class="fw-bold text-dark fs-6">${gptEsc(i.value)}</div>
+                </div>
+            </div>
         </div>`;
     }).join('')}</div>`;
 }
 
 function gptRenderHeader(titulo, subtitulo, accionesHtml) {
-    return `<div class="gpt-detail-header">
+    return `<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 border-bottom pb-3 mb-3">
         <div>
-            <h2 class="h5 mb-1">${gptEsc(titulo)}</h2>
+            <h2 class="h5 mb-1 text-primary"><i class="mdi mdi-rhombus-medium me-1"></i>${gptEsc(titulo)}</h2>
             <p class="text-muted small mb-0">${gptEsc(subtitulo || '')}</p>
         </div>
         <div class="d-flex flex-wrap gap-2 justify-content-end">${accionesHtml || ''}</div>
@@ -568,7 +571,7 @@ function gptRenderCotizacionTab(flujo, tab) {
             <button type="button" class="btn btn-sm btn-outline-primary" data-action="agregar-linea"><i class="mdi mdi-plus"></i> Linea demo</button>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm gpt-mini-table align-middle">
+            <table class="table table-sm table-hover align-middle">
                 <thead><tr><th>Tipo</th><th>Descripcion</th><th class="text-end">Cant.</th><th>UM</th><th class="text-end">Unitario</th><th class="text-end">Subtotal</th></tr></thead>
                 <tbody>${(cot.lineas || []).map(function (l) {
                     return `<tr>
@@ -599,7 +602,7 @@ function gptRenderCotizacionTab(flujo, tab) {
 
     if (tab === 'versiones') {
         return `<div class="table-responsive">
-            <table class="table table-sm gpt-mini-table">
+            <table class="table table-sm table-hover">
                 <thead><tr><th>Codigo</th><th>Estado</th><th>Motivo</th></tr></thead>
                 <tbody>${(cot.versiones || []).map(function (v) {
                     return `<tr><td>${gptEsc(v.codigo)}</td><td>${gptEsc(v.estado)}</td><td>${gptEsc(v.motivo)}</td></tr>`;
@@ -736,7 +739,7 @@ function gptRenderPlanificacionTab(flujo, tab) {
 
 function gptRenderTablaTareas(tareas) {
     return `<div class="table-responsive">
-        <table class="table table-sm gpt-mini-table align-middle">
+        <table class="table table-sm table-hover align-middle">
             <thead><tr><th>Codigo</th><th>Nombre</th><th>Estado</th><th>Responsable</th><th class="text-end">Avance</th><th class="text-end">Horas est.</th></tr></thead>
             <tbody>${tareas.map(function (t) {
                 return `<tr>
@@ -754,7 +757,7 @@ function gptRenderTablaTareas(tareas) {
 
 function gptRenderTablaOdt(odts) {
     return `<div class="table-responsive">
-        <table class="table table-sm gpt-mini-table align-middle">
+        <table class="table table-sm table-hover align-middle">
             <thead><tr><th>Codigo</th><th>Tarea</th><th>Titulo</th><th>Estado</th><th>Prioridad</th><th>Responsable</th><th class="text-end">Horas</th></tr></thead>
             <tbody>${odts.map(function (o) {
                 return `<tr>
@@ -778,7 +781,7 @@ function gptRenderTablaSimple(headers, rows) {
     }
 
     return `<div class="table-responsive">
-        <table class="table table-sm gpt-mini-table align-middle">
+        <table class="table table-sm table-hover align-middle">
             <thead><tr>${headers.map(function (h) { return `<th>${gptEsc(h)}</th>`; }).join('')}</tr></thead>
             <tbody>${rows.map(function (row) {
                 return `<tr>${row.map(function (cell) { return `<td>${gptEsc(cell)}</td>`; }).join('')}</tr>`;

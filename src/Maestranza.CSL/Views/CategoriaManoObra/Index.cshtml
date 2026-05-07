@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Categorias de Mano de Obra";
+    Layout = "_Layout";
+}
+
+<section class="container-fluid py-4" id="categoriaManoObraPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-account-hard-hat-outline"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Categorias de Mano de Obra</h1>
+                <p class="text-muted mb-0 small">Base de tarifas para lineas de mano de obra en cotizaciones y cambios de alcance.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevaCategoriaManoObra">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nueva categoria</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoCategoriaManoObra">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaCategoriaManoObra">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Codigo</th>
+                            <th>Nombre</th>
+                            <th>Modo pago</th>
+                            <th class="text-end">Tarifa base</th>
+                            <th class="text-center">Uso</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCategoriaManoObraBody">
+                        <tr><td colspan="6" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalCategoriaManoObra" tabindex="-1" aria-labelledby="modalCategoriaManoObraLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalCategoriaManoObraLabel"><i class="mdi mdi-account-hard-hat-outline me-2"></i>Nueva categoria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmCategoriaManoObra" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idCategoriaManoObra" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreCategoriaManoObra" maxlength="160" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Codigo</label>
+                            <input type="text" class="form-control" id="codigoCategoriaManoObra" maxlength="60" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Modo de pago <span class="text-danger">*</span></label>
+                            <select class="form-select" id="modoPagoCategoriaManoObra" required>
+                                <option value="Hora">Hora</option>
+                                <option value="Faena">Faena</option>
+                                <option value="Mensual">Mensual</option>
+                                <option value="Mixto">Mixto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tarifa base</label>
+                            <input type="number" class="form-control" id="tarifaBaseCategoriaManoObra" min="0" step="0.01" value="0" />
+                        </div>
+                        <input type="hidden" id="monedaCategoriaManoObra" value="CLP" />
+                        <div class="col-12">
+                            <label class="form-label">Descripcion</label>
+                            <textarea class="form-control" id="descripcionCategoriaManoObra" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarCategoriaManoObra">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/categoria-mano-obra.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarCategoriaManoObra === 'function') inicializarCategoriaManoObra();
+        });
+    </script>
+}
