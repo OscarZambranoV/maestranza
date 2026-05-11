@@ -1,0 +1,141 @@
+@{
+    ViewData["Title"] = "Formas de Pago";
+    Layout = "_Layout";
+}
+
+<section class="container-fluid py-4" id="formaPagoPage" data-initialized="false">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-cash-multiple"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Formas de Pago</h1>
+                <p class="text-muted mb-0 small">
+                    Cat&aacute;logo por empresa. El c&oacute;digo no se puede modificar una vez creado.
+                </p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnNuevaFormaPago">
+            <i class="mdi mdi-plus-circle"></i>
+            <span>Nueva forma de pago</span>
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoFormasPago">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaFormasPago">
+                    <thead class="table-light">
+                        <tr>
+                            <th>C&oacute;digo</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Vencimiento</th>
+                            <th>Anticipo %</th>
+                            <th>Cuotas</th>
+                            <th>Orden</th>
+                            <th>Sistema</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaFormasPagoBody">
+                        <tr><td colspan="9" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalFormaPago" tabindex="-1" aria-labelledby="modalFormaPagoLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalFormaPagoLabel"><i class="mdi mdi-cash-multiple me-2"></i>Nueva forma de pago</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmFormaPago" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idFormaPago" value="0" />
+                    <input type="hidden" id="esFormaSistema" value="0" />
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">C&oacute;digo <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="codigoFormaPago" maxlength="40" placeholder="CONTADO, CRED30" />
+                            <div class="form-text">En may&uacute;sculas. No editable despu&eacute;s de crear.</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreFormaPago" maxlength="120" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Tipo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="tipoFormaPago" required>
+                                <option value="">--</option>
+                                <option value="Contado">Contado</option>
+                                <option value="Credito">Cr&eacute;dito</option>
+                                <option value="Anticipo">Anticipo</option>
+                                <option value="ContraEntrega">Contra Entrega</option>
+                                <option value="Mixta">Mixta</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Orden</label>
+                            <input type="number" class="form-control" id="ordenFormaPago" min="0" max="9999" value="0" />
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-12">
+                            <label class="form-label">Descripci&oacute;n</label>
+                            <textarea class="form-control" id="descripcionFormaPago" rows="2" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-3">
+                            <label class="form-label">D&iacute;as vencimiento</label>
+                            <input type="number" class="form-control" id="diasVencimientoFormaPago" min="0" placeholder="Ej: 30" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">% Anticipo</label>
+                            <input type="number" class="form-control" id="porcentajeAnticipoFormaPago" min="0" max="100" step="0.01" placeholder="Ej: 50" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">N&deg; Cuotas</label>
+                            <input type="number" class="form-control" id="numeroCuotasFormaPago" min="1" placeholder="Ej: 2" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Intervalo d&iacute;as cuotas</label>
+                            <input type="number" class="form-control" id="intervaloDiasCuotasFormaPago" min="0" placeholder="Ej: 30" />
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-12">
+                            <label class="form-label">Texto plantilla</label>
+                            <textarea class="form-control" id="textoPlantillaFormaPago" rows="2" maxlength="500"></textarea>
+                            <div class="form-text">Texto que aparece en documentos como cotizaciones u &oacute;rdenes.</div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarFormaPago">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/forma-pago.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarFormaPago === 'function') inicializarFormaPago();
+        });
+    </script>
+}

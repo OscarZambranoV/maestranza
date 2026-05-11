@@ -30,6 +30,7 @@
                 <table class="table table-sm table-hover mb-0" id="tablaGiros">
                     <thead class="table-light">
                         <tr>
+                            <th class="text-center">Fav.</th>
                             <th>Nombre</th>
                             <th>Código</th>
                             <th>Descripción</th>
@@ -38,7 +39,7 @@
                         </tr>
                     </thead>
                     <tbody id="tablaGirosBody">
-                        <tr><td colspan="5" class="text-muted text-center py-3">Cargando...</td></tr>
+                        <tr><td colspan="6" class="text-muted text-center py-3">Cargando...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -72,6 +73,16 @@
                         <div class="col-md-4">
                             <label class="form-label">Orden</label>
                             <input type="number" class="form-control" id="ordenGiro" min="0" max="999999" value="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Orden favorito</label>
+                            <input type="number" class="form-control" id="ordenFavoritoGiro" min="0" max="999999" value="0" />
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="esFavoritoGiro" />
+                                <label class="form-check-label" for="esFavoritoGiro">Favorito</label>
+                            </div>
                         </div>
                     </div>
                 </form>

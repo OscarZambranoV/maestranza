@@ -76,7 +76,8 @@ public sealed class ProyectoFlujoServicio : IProyectoFlujoServicio
         var clientes = await _repo.ListarClientesAsync(tenantId, cancellationToken);
         var origenes = await _repo.ListarOrigenesAsync(tenantId, cancellationToken);
         var departamentos = await _repo.ListarDepartamentosAsync(tenantId, cancellationToken);
-        return new ProyectoCatalogosDto { Clientes = clientes, Origenes = origenes, Departamentos = departamentos };
+        var usuarios = await _repo.ListarUsuariosAsync(tenantId, cancellationToken);
+        return new ProyectoCatalogosDto { Clientes = clientes, Origenes = origenes, Departamentos = departamentos, Usuarios = usuarios };
     }
 
     public async Task<ResultadoServicio<long>> IniciarConOportunidadAsync(ProyectoIniciarOportunidadParametros p, CancellationToken cancellationToken = default)
@@ -133,13 +134,45 @@ public sealed class ProyectoFlujoServicio : IProyectoFlujoServicio
 
         return await EnTransaccionAsync(async () =>
         {
-            var oportunidadId = await _repo.InsertarOportunidadAsync(p, estadoBorradorId.Value, cancellationToken);
+            var expedienteId = await _repo.CrearExpedienteComercialAsync(new ExpedienteComercialCrearRow
+            {
+                TenantId = p.TenantId,
+                ClienteId = p.ClienteId,
+                ResponsableId = p.UsuarioAccion,
+                Titulo = titulo,
+                Descripcion = TrimOrNull(p.Descripcion),
+                UsuarioAccion = p.UsuarioAccion
+            }, cancellationToken);
+
+            var oportunidadParametros = new ProyectoIniciarOportunidadParametros
+            {
+                TenantId = p.TenantId,
+                UsuarioAccion = p.UsuarioAccion,
+                ExpedienteComercialId = expedienteId,
+                ClienteId = p.ClienteId,
+                Titulo = titulo,
+                Descripcion = TrimOrNull(p.Descripcion),
+                OrigenOportunidadId = p.OrigenOportunidadId,
+                DepartamentoId = p.DepartamentoId,
+                OrigenDetalle = TrimOrNull(p.OrigenDetalle),
+                CodigoReferencia = TrimOrNull(p.CodigoReferencia),
+                ContactoNombre = TrimOrNull(p.ContactoNombre),
+                TelefonoContacto = TrimOrNull(p.TelefonoContacto),
+                MontoEstimadoCliente = p.MontoEstimadoCliente,
+                CostoEstimadoInterno = p.CostoEstimadoInterno,
+                PlazoRespuesta = p.PlazoRespuesta,
+                PlazoEjecucionDiasHabiles = p.PlazoEjecucionDiasHabiles,
+                FechaEstimadaInicio = p.FechaEstimadaInicio,
+                FechaEstimadaEntrega = p.FechaEstimadaEntrega
+            };
+
+            var oportunidadId = await _repo.InsertarOportunidadAsync(oportunidadParametros, estadoBorradorId.Value, cancellationToken);
             var codigo = ConstruirCodigo("OP", oportunidadId, 40);
             await _repo.ActualizarCodigoOportunidadAsync(p.TenantId, oportunidadId, codigo, p.UsuarioAccion, cancellationToken);
             var flujoId = await _repo.CrearFlujoAprobacionAsync(p.TenantId, oportunidadId, p.UsuarioAccion, cancellationToken);
             await _repo.InsertarPasosAprobacionAsync(p.TenantId, flujoId, etapasResult.Data, p.UsuarioAccion, cancellationToken);
             await _repo.ActualizarEstadoOportunidadAsync(p.TenantId, oportunidadId, estadoEnFlujo.Value, p.UsuarioAccion, cancellationToken);
-            return ResultadoServicio<long>.Ok(oportunidadId);
+            return ResultadoServicio<long>.Ok(expedienteId);
         });
     }
 
@@ -201,10 +234,35 @@ public sealed class ProyectoFlujoServicio : IProyectoFlujoServicio
 
         return await EnTransaccionAsync(async () =>
         {
+            var expedienteId = await _repo.CrearExpedienteComercialAsync(new ExpedienteComercialCrearRow
+            {
+                TenantId = p.TenantId,
+                ClienteId = p.ClienteId,
+                ResponsableId = p.UsuarioAccion,
+                Titulo = titulo,
+                Descripcion = TrimOrNull(p.Descripcion),
+                UsuarioAccion = p.UsuarioAccion
+            }, cancellationToken);
+
+            normalized = new ProyectoIniciarCotizacionDirectaParametros
+            {
+                TenantId = normalized.TenantId,
+                UsuarioAccion = normalized.UsuarioAccion,
+                ExpedienteComercialId = expedienteId,
+                ClienteId = normalized.ClienteId,
+                Titulo = normalized.Titulo,
+                Descripcion = normalized.Descripcion,
+                ValidezDias = normalized.ValidezDias,
+                FechaEstimadaInicio = normalized.FechaEstimadaInicio,
+                FechaEstimadaEntrega = normalized.FechaEstimadaEntrega,
+                FormaPago = normalized.FormaPago,
+                TotalEstimado = normalized.TotalEstimado
+            };
+
             var cotizacionId = await _repo.CrearCotizacionDirectaAsync(normalized, subtotal, iva, cancellationToken);
             var codigo = ConstruirCodigo("COT", cotizacionId, 60) + "-V1";
             await _repo.ActualizarCodigoCotizacionAsync(p.TenantId, cotizacionId, codigo, p.UsuarioAccion, cancellationToken);
-            return ResultadoServicio<long>.Ok(cotizacionId);
+            return ResultadoServicio<long>.Ok(expedienteId);
         });
     }
 

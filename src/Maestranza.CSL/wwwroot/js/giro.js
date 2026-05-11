@@ -10,7 +10,9 @@ function normalizarGiro(raw) {
         nombre: r.nombre || r.Nombre || '',
         codigo: r.codigo || r.Codigo || '',
         descripcion: r.descripcion || r.Descripcion || '',
-        orden: Number(r.orden ?? r.Orden ?? 0)
+        orden: Number(r.orden ?? r.Orden ?? 0),
+        esFavorito: Boolean(r.esFavorito ?? r.EsFavorito ?? false),
+        ordenFavorito: Number(r.ordenFavorito ?? r.OrdenFavorito ?? 0)
     };
 }
 
@@ -24,7 +26,7 @@ function listarGiros() {
         function () {
             const body = document.getElementById('tablaGirosBody');
             if (body) {
-                body.innerHTML = '<tr><td colspan="5" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
+                body.innerHTML = '<tr><td colspan="6" class="text-danger text-center py-3">No se pudo cargar el listado</td></tr>';
             }
         }
     );
@@ -37,17 +39,27 @@ function pintarTablaGiros(datos) {
     if (!body) return;
 
     if (!datos || datos.length === 0) {
-        body.innerHTML = '<tr><td colspan="5" class="text-muted text-center py-3">Sin giros registrados</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" class="text-muted text-center py-3">Sin giros registrados</td></tr>';
         return;
     }
 
     body.innerHTML = datos
         .map(function (g) {
             return `<tr>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm ${g.esFavorito ? 'btn-warning' : 'btn-outline-secondary'}"
+                        data-action="favorito" data-id="${g.idGiro}" data-favorito="${g.esFavorito ? '1' : '0'}"
+                        title="${g.esFavorito ? 'Quitar de favoritos' : 'Marcar como favorito'}">
+                        <i class="mdi ${g.esFavorito ? 'mdi-star' : 'mdi-star-outline'}"></i>
+                    </button>
+                </td>
                 <td>${escapeHtmlGeneric(g.nombre)}</td>
                 <td>${escapeHtmlGeneric(g.codigo || '')}</td>
                 <td>${escapeHtmlGeneric(g.descripcion || '')}</td>
-                <td class="text-end">${escapeHtmlGeneric(String(g.orden || 0))}</td>
+                <td class="text-end">
+                    ${g.esFavorito ? `<span class="badge bg-warning text-dark me-1">Fav. ${escapeHtmlGeneric(String(g.ordenFavorito || 0))}</span>` : ''}
+                    ${escapeHtmlGeneric(String(g.orden || 0))}
+                </td>
                 <td class="text-end text-nowrap">
                     <button type="button" class="btn btn-sm btn-outline-primary" data-action="editar" data-id="${g.idGiro}">
                         Editar</button>
@@ -65,6 +77,9 @@ function prepararNuevoGiro() {
     set('codigoGiro', '');
     set('descripcionGiro', '');
     set('ordenGiro', '0');
+    set('ordenFavoritoGiro', '0');
+    const chk = document.getElementById('esFavoritoGiro');
+    if (chk) chk.checked = false;
 
     const t = document.getElementById('modalGiroLabel');
     if (t) {
@@ -84,6 +99,9 @@ function cargarGiroEnFormulario(data) {
     set('codigoGiro', g.codigo || '');
     set('descripcionGiro', g.descripcion || '');
     set('ordenGiro', String(g.orden || 0));
+    set('ordenFavoritoGiro', String(g.ordenFavorito || 0));
+    const chk = document.getElementById('esFavoritoGiro');
+    if (chk) chk.checked = g.esFavorito;
 
     const t = document.getElementById('modalGiroLabel');
     if (t) {
@@ -122,12 +140,21 @@ function guardarGiro() {
         return;
     }
 
+    const esFavorito = document.getElementById('esFavoritoGiro')?.checked === true;
+    const ordenFavorito = Number(get('ordenFavoritoGiro') || 0);
+    if (!Number.isFinite(ordenFavorito) || ordenFavorito < 0) {
+        mostrarError('El orden favorito debe ser un numero mayor o igual a cero');
+        return;
+    }
+
     const payload = {
         idGiro: parseInt(get('idGiro') || '0', 10),
         nombre,
         codigo: (get('codigoGiro') || '').trim() || null,
         descripcion: (get('descripcionGiro') || '').trim() || null,
-        orden
+        orden,
+        esFavorito,
+        ordenFavorito: esFavorito ? ordenFavorito : 0
     };
 
     fetchPostJsonSinLoading('Giro/Guardar', payload, function (resp) {
@@ -158,6 +185,25 @@ function eliminarGiro(id) {
     );
 }
 
+function cambiarFavoritoGiro(id, esFavoritoActual) {
+    const giro = listaGirosCache.find(function (x) { return x.idGiro === id; });
+    const marcar = !esFavoritoActual;
+    const payload = {
+        idGiro: id,
+        esFavorito: marcar,
+        ordenFavorito: marcar ? Number(giro?.ordenFavorito || 0) : 0
+    };
+
+    fetchPostJsonSinLoading('Giro/CambiarFavorito', payload, function (resp) {
+        if (resp && resp.success) {
+            mostrarExito(marcar ? 'Giro marcado como favorito' : 'Giro quitado de favoritos');
+            listarGiros();
+        } else if (resp) {
+            mostrarError(resp.message || 'No se pudo actualizar el favorito');
+        }
+    });
+}
+
 function inicializarGiro() {
     const page = document.getElementById('giroPage');
     if (!page || page.dataset.initialized === 'true') {
@@ -181,6 +227,8 @@ function inicializarGiro() {
             editarGiro(id);
         } else if (action === 'eliminar') {
             eliminarGiro(id);
+        } else if (action === 'favorito') {
+            cambiarFavoritoGiro(id, btn.getAttribute('data-favorito') === '1');
         }
     });
 

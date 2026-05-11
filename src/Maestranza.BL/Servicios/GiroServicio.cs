@@ -13,6 +13,8 @@ public interface IGiroServicio
 
     Task<ResultadoServicio<long>> GuardarAsync(GiroGuardarParametros p, CancellationToken cancellationToken = default);
 
+    Task<ResultadoServicio<bool>> CambiarFavoritoAsync(GiroFavoritoParametros p, CancellationToken cancellationToken = default);
+
     Task<ResultadoServicio<bool>> EliminarAsync(long idGiro, long tenantId, long usuarioAccion, CancellationToken cancellationToken = default);
 }
 
@@ -25,6 +27,17 @@ public sealed class GiroGuardarParametros
     public string? Codigo { get; init; }
     public string? Descripcion { get; init; }
     public int Orden { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
+}
+
+public sealed class GiroFavoritoParametros
+{
+    public long IdGiro { get; init; }
+    public long TenantId { get; init; }
+    public long UsuarioAccion { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
 }
 
 public sealed class GiroServicio : IGiroServicio
@@ -66,6 +79,7 @@ public sealed class GiroServicio : IGiroServicio
         }
 
         var descripcion = string.IsNullOrWhiteSpace(p.Descripcion) ? null : p.Descripcion.Trim();
+        var ordenFavorito = p.EsFavorito ? Math.Max(0, p.OrdenFavorito) : 0;
 
         if (await _repository.ExisteNombreOtroAsync(
                 p.TenantId,
@@ -95,6 +109,8 @@ public sealed class GiroServicio : IGiroServicio
                     Codigo = codigo,
                     Descripcion = descripcion,
                     Orden = p.Orden,
+                    EsFavorito = p.EsFavorito,
+                    OrdenFavorito = ordenFavorito,
                     UsuarioCreacion = p.UsuarioAccion
                 }, cancellationToken);
             }
@@ -108,6 +124,8 @@ public sealed class GiroServicio : IGiroServicio
                     Codigo = codigo,
                     Descripcion = descripcion,
                     Orden = p.Orden,
+                    EsFavorito = p.EsFavorito,
+                    OrdenFavorito = ordenFavorito,
                     UsuarioModificacion = p.UsuarioAccion
                 }, cancellationToken);
 
@@ -141,6 +159,27 @@ public sealed class GiroServicio : IGiroServicio
 
             throw;
         }
+    }
+
+    public async Task<ResultadoServicio<bool>> CambiarFavoritoAsync(GiroFavoritoParametros p, CancellationToken cancellationToken = default)
+    {
+        if (p.IdGiro <= 0)
+        {
+            return ResultadoServicio<bool>.Fail("Identificador invalido.");
+        }
+
+        var rows = await _repository.ActualizarFavoritoAsync(new GiroFavoritoUpdateRow
+        {
+            Id = p.IdGiro,
+            TenantId = p.TenantId,
+            EsFavorito = p.EsFavorito,
+            OrdenFavorito = p.EsFavorito ? Math.Max(0, p.OrdenFavorito) : 0,
+            UsuarioModificacion = p.UsuarioAccion
+        }, cancellationToken).ConfigureAwait(false);
+
+        return rows > 0
+            ? ResultadoServicio<bool>.Ok(true)
+            : ResultadoServicio<bool>.Fail("No se encontro el giro o no pertenece a esta empresa.");
     }
 
     public async Task<ResultadoServicio<bool>> EliminarAsync(

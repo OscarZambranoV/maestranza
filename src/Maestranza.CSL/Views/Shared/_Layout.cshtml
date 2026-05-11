@@ -15,9 +15,9 @@
     string activeGroup = "";
     if (currentController != null)
     {
-        if (new[] { "Proyecto", "ProyectoGpt55", "Cliente", "Proveedor", "Giro", "OrigenOportunidad", "EstadoOportunidad", "AprobacionOportunidad", "Oportunidad", "PreCotizacion", "Cotizacion", "PagoCliente", "CategoriaManoObra" }.Contains(currentController)) activeGroup = "administrativa";
+        if (new[] { "Proyecto", "ProyectoGpt55", "Cliente", "Proveedor", "Giro", "OrigenOportunidad", "EstadoOportunidad", "AprobacionOportunidad", "Oportunidad", "PreCotizacion", "Cotizacion", "PagoCliente", "CategoriaManoObra", "RecargoCategoriaManoObra" }.Contains(currentController)) activeGroup = "administrativa";
         else if (new[] { "Articulo", "TipoBien", "Marca", "TipoArticulo", "EstadoArticulo", "CategoriaArticulo", "Factura", "UbicacionPlanta", "Planta", "Prestamo", "CategoriaMaterial", "Material" }.Contains(currentController)) activeGroup = "inventario";
-        else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "UnidadMedida", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
+        else if (new[] { "Usuario", "Persona", "Departamento", "Rol", "UnidadMedida", "FormaPago", "Modulo", "Configuracion", "Auditoria" }.Contains(currentController)) activeGroup = "sistema";
     }
 }
 <!DOCTYPE html>
@@ -121,7 +121,7 @@
                                 <div class="nav-accordion-content" @if (activeGroup == "administrativa") { <text>style="max-height: 2000px;"</text> }>
                                     <a href="@Url.RouteUrl("proyectos")" class="nav-item @(string.Equals(currentController, "Proyecto", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-folder-flow"></i>
-                                        <span>Proyectos</span>
+                                        <span>Expedientes comerciales</span>
                                     </a>
                                     <a href="@Url.Action("Index", "ProyectoGpt55")" class="nav-item @(string.Equals(currentController, "ProyectoGpt55", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="administrativa">
                                         <i class="mdi mdi-folder-star-outline"></i>
@@ -244,6 +244,10 @@
                                     <a href="@Url.Action("Index", "UnidadMedida")" class="nav-item @(string.Equals(currentController, "UnidadMedida", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
                                         <i class="mdi mdi-ruler"></i>
                                         <span>Unidades de medida</span>
+                                    </a>
+                                    <a href="@Url.Action("Index", "FormaPago")" class="nav-item @(string.Equals(currentController, "FormaPago", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
+                                        <i class="mdi mdi-cash-multiple"></i>
+                                        <span>Formas de pago</span>
                                     </a>
                                     <a href="@Url.Action("Index", "Rol")" class="nav-item @(string.Equals(currentController, "Rol", StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-group="sistema">
                                         <i class="mdi mdi-shield-lock"></i>

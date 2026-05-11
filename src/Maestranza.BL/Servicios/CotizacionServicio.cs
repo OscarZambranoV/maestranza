@@ -14,7 +14,11 @@ public interface ICotizacionServicio
     Task<ResultadoServicio<long>> GuardarLineaAsync(LineaCotizacionSaveRow row, CancellationToken cancellationToken = default);
     Task<ResultadoServicio<bool>> EliminarLineaAsync(long tenantId, long lineaId, long usuarioAccion, CancellationToken cancellationToken = default);
     Task<ResultadoServicio<bool>> EnviarClienteAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default);
+    Task<ResultadoServicio<bool>> EnviarAEvaluacionAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default);
+    Task<ResultadoServicio<bool>> AprobarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default);
+    Task<ResultadoServicio<bool>> RechazarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default);
     Task<ResultadoServicio<long>> AdjudicarYCrearProyectoAsync(long tenantId, long cotizacionId, long jefeProyectoId, long usuarioAccion, CancellationToken cancellationToken = default);
+    Task<ResultadoServicio<bool>> RegistrarRespuestaClienteAsync(long tenantId, long cotizacionId, bool aceptada, long jefeProyectoId, long usuarioAccion, CancellationToken cancellationToken = default);
 }
 
 public sealed class CotizacionServicio : ICotizacionServicio
@@ -122,8 +126,35 @@ public sealed class CotizacionServicio : ICotizacionServicio
         var cot = await _repo.ObtenerAsync(tenantId, cotizacionId, cancellationToken);
         if (cot is null) return ResultadoServicio<bool>.Fail("No se encontro la cotizacion.");
         if (cot.Lineas.Count == 0) return ResultadoServicio<bool>.Fail("Agregue al menos una linea antes de enviar.");
+        if (!await _repo.TieneAprobacionInternaAsync(tenantId, cotizacionId, cancellationToken))
+            return ResultadoServicio<bool>.Fail("La cotizacion debe ser aprobada internamente antes de enviar al cliente.");
         var rows = await _repo.CambiarEstadoAsync(tenantId, cotizacionId, "Enviada", usuarioAccion, cancellationToken);
         return rows > 0 ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail("No se pudo enviar la cotizacion.");
+    }
+
+    public async Task<ResultadoServicio<bool>> EnviarAEvaluacionAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default)
+    {
+        var cot = await _repo.ObtenerAsync(tenantId, cotizacionId, cancellationToken);
+        if (cot is null) return ResultadoServicio<bool>.Fail("No se encontro la cotizacion.");
+        if (cot.Lineas.Count == 0) return ResultadoServicio<bool>.Fail("Agregue al menos una linea antes de enviar a evaluacion.");
+        var rows = await _repo.EnviarAEvaluacionAsync(tenantId, cotizacionId, usuarioAccion, cancellationToken);
+        return rows > 0 ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail("No se pudo enviar a evaluacion. Verifique que la cotizacion este en Borrador.");
+    }
+
+    public async Task<ResultadoServicio<bool>> AprobarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default)
+    {
+        var cot = await _repo.ObtenerAsync(tenantId, cotizacionId, cancellationToken);
+        if (cot is null) return ResultadoServicio<bool>.Fail("No se encontro la cotizacion.");
+        var rows = await _repo.AprobarInternaAsync(tenantId, cotizacionId, usuarioAccion, comentario, cancellationToken);
+        return rows > 0 ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail("No se pudo aprobar. Verifique que la cotizacion este en EnEvaluacion.");
+    }
+
+    public async Task<ResultadoServicio<bool>> RechazarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default)
+    {
+        var cot = await _repo.ObtenerAsync(tenantId, cotizacionId, cancellationToken);
+        if (cot is null) return ResultadoServicio<bool>.Fail("No se encontro la cotizacion.");
+        var rows = await _repo.RechazarInternaAsync(tenantId, cotizacionId, usuarioAccion, comentario, cancellationToken);
+        return rows > 0 ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail("No se pudo rechazar. Verifique que la cotizacion este en EnEvaluacion.");
     }
 
     public async Task<ResultadoServicio<long>> AdjudicarYCrearProyectoAsync(long tenantId, long cotizacionId, long jefeProyectoId, long usuarioAccion, CancellationToken cancellationToken = default)
@@ -142,8 +173,30 @@ public sealed class CotizacionServicio : ICotizacionServicio
 
             var proyectoId = await _repo.CrearProyectoDesdeCotizacionAsync(tenantId, cotizacionId, jefeProyectoId, usuarioAccion, cancellationToken);
             await _repo.SembrarPlanificacionInicialAsync(tenantId, proyectoId, usuarioAccion, cancellationToken);
+
+            if (cot.OportunidadId.HasValue)
+            {
+                await _repo.CerrarOportunidadComoGanadaAsync(tenantId, cot.OportunidadId.Value, usuarioAccion, cancellationToken);
+            }
+
             return ResultadoServicio<long>.Ok(proyectoId);
         });
+    }
+
+    public async Task<ResultadoServicio<bool>> RegistrarRespuestaClienteAsync(long tenantId, long cotizacionId, bool aceptada, long jefeProyectoId, long usuarioAccion, CancellationToken cancellationToken = default)
+    {
+        var cot = await _repo.ObtenerAsync(tenantId, cotizacionId, cancellationToken);
+        if (cot is null) return ResultadoServicio<bool>.Fail("No se encontro la cotizacion.");
+
+        if (aceptada)
+        {
+            if (jefeProyectoId <= 0) return ResultadoServicio<bool>.Fail("Debe seleccionar jefe de proyecto.");
+            var result = await AdjudicarYCrearProyectoAsync(tenantId, cotizacionId, jefeProyectoId, usuarioAccion, cancellationToken);
+            return result.Success ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail(result.Error ?? "No se pudo adjudicar.");
+        }
+
+        var rows = await _repo.CambiarEstadoAsync(tenantId, cotizacionId, "Perdida", usuarioAccion, cancellationToken);
+        return rows > 0 ? ResultadoServicio<bool>.Ok(true) : ResultadoServicio<bool>.Fail("No se pudo registrar el rechazo.");
     }
 
     private async Task<ResultadoServicio<T>> EnTransaccionAsync<T>(Func<Task<ResultadoServicio<T>>> accion)

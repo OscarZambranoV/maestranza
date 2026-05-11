@@ -19,6 +19,11 @@ public sealed class CotizacionRepositorioNulo : ICotizacionRepositorio
     public Task<int> EliminarLineaAsync(long tenantId, long lineaId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task RecalcularTotalesAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<int> CambiarEstadoAsync(long tenantId, long cotizacionId, string estado, long usuarioAccion, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<int> EnviarAEvaluacionAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<int> AprobarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<int> RechazarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<bool> TieneAprobacionInternaAsync(long tenantId, long cotizacionId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    public Task CerrarOportunidadComoGanadaAsync(long tenantId, long oportunidadId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<long?> ObtenerProyectoPorCotizacionAsync(long tenantId, long cotizacionId, CancellationToken cancellationToken = default) => Task.FromResult<long?>(null);
     public Task<long> CrearProyectoDesdeCotizacionAsync(long tenantId, long cotizacionId, long jefeProyectoId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.FromResult(0L);
     public Task<int> SembrarPlanificacionInicialAsync(long tenantId, long proyectoId, long usuarioAccion, CancellationToken cancellationToken = default) => Task.FromResult(0);

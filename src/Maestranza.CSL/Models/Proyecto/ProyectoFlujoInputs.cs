@@ -78,3 +78,13 @@ public sealed class ProyectoAdjuntoEliminarInput
 {
     public long AdjuntoId { get; set; }
 }
+
+public sealed class ProyectoRespuestaClienteInput
+{
+    [Range(1, long.MaxValue)]
+    public long CotizacionId { get; set; }
+
+    public bool Aceptada { get; set; }
+
+    public long JefeProyectoId { get; set; }
+}

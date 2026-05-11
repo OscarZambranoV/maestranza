@@ -9,15 +9,18 @@ namespace Maestranza.CSL.Controllers;
 public sealed class ProyectoController : Controller
 {
     private readonly IProyectoFlujoServicio _proyectoFlujoServicio;
+    private readonly ICotizacionServicio _cotizacionServicio;
     private readonly IAdjuntoServicio _adjuntoServicio;
     private readonly IWebHostEnvironment _environment;
 
     public ProyectoController(
         IProyectoFlujoServicio proyectoFlujoServicio,
+        ICotizacionServicio cotizacionServicio,
         IAdjuntoServicio adjuntoServicio,
         IWebHostEnvironment environment)
     {
         _proyectoFlujoServicio = proyectoFlujoServicio;
+        _cotizacionServicio = cotizacionServicio;
         _adjuntoServicio = adjuntoServicio;
         _environment = environment;
     }
@@ -36,7 +39,7 @@ public sealed class ProyectoController : Controller
             return RedirectToAction("Index", "Empresa");
         }
 
-        ViewData["Title"] = "Proyectos";
+        ViewData["Title"] = "Expedientes comerciales";
         return View();
     }
 
@@ -136,7 +139,7 @@ public sealed class ProyectoController : Controller
         };
 
         var result = await _proyectoFlujoServicio.IniciarConOportunidadAsync(parametros, cancellationToken);
-        return Json(new { success = result.Success, message = result.Error, id = result.Data });
+        return Json(new { success = result.Success, message = result.Error, id = result.Data, expedienteId = result.Data, flujoId = result.Success ? $"EXP-{result.Data}" : null });
     }
 
     [HttpPost]
@@ -170,7 +173,7 @@ public sealed class ProyectoController : Controller
             TotalEstimado = input.TotalEstimado
         }, cancellationToken);
 
-        return Json(new { success = result.Success, message = result.Error, id = result.Data });
+        return Json(new { success = result.Success, message = result.Error, id = result.Data, expedienteId = result.Data, flujoId = result.Success ? $"EXP-{result.Data}" : null });
     }
 
     [HttpPost]
@@ -198,8 +201,24 @@ public sealed class ProyectoController : Controller
         return Json(new { success = result.Success, message = result.Error, id = result.Data });
     }
 
+    [HttpPost]
+    public async Task<IActionResult> RegistrarRespuestaCliente([FromBody] ProyectoRespuestaClienteInput input, CancellationToken cancellationToken)
+    {
+        var tenantId = ObtenerTenantId();
+        var usuarioId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _cotizacionServicio.RegistrarRespuestaClienteAsync(
+            tenantId.Value, input.CotizacionId, input.Aceptada, input.JefeProyectoId, usuarioId.Value, cancellationToken);
+
+        return Json(new { success = result.Success, message = result.Error });
+    }
+
     [HttpGet]
-    public async Task<IActionResult> AdjuntosOportunidad(long oportunidadId, CancellationToken cancellationToken)
+    public async Task<IActionResult> AdjuntosOportunidad(long oportunidadId, long expedienteComercialId, CancellationToken cancellationToken)
     {
         var tenantId = ObtenerTenantId();
         if (!tenantId.HasValue)
@@ -207,13 +226,16 @@ public sealed class ProyectoController : Controller
             return Unauthorized();
         }
 
-        var data = await _adjuntoServicio.ListarOportunidadAsync(tenantId.Value, oportunidadId, cancellationToken);
+        var data = expedienteComercialId > 0
+            ? await _adjuntoServicio.ListarExpedienteAsync(tenantId.Value, expedienteComercialId, cancellationToken)
+            : await _adjuntoServicio.ListarOportunidadAsync(tenantId.Value, oportunidadId, cancellationToken);
         return Json(data);
     }
 
     [HttpPost]
     public async Task<IActionResult> SubirAdjuntoOportunidad(
         long oportunidadId,
+        long expedienteComercialId,
         IFormFile? archivo,
         string? tipoAdjunto,
         string? titulo,
@@ -235,22 +257,39 @@ public sealed class ProyectoController : Controller
         }
 
         await using var stream = archivo.OpenReadStream();
-        var result = await _adjuntoServicio.SubirOportunidadAsync(new AdjuntoOportunidadSubirParametros
-        {
-            TenantId = tenantId.Value,
-            OportunidadId = oportunidadId,
-            UsuarioAccion = usuarioId.Value,
-            Archivo = stream,
-            NombreOriginal = archivo.FileName,
-            MimeType = archivo.ContentType,
-            TamanoBytes = archivo.Length,
-            StorageRootPath = _environment.ContentRootPath,
-            TipoAdjunto = tipoAdjunto ?? "Documento",
-            Titulo = titulo,
-            Descripcion = descripcion,
-            Visibilidad = visibilidad ?? "Interno",
-            bEsPrincipal = bEsPrincipal
-        }, cancellationToken);
+        var result = expedienteComercialId > 0
+            ? await _adjuntoServicio.SubirExpedienteAsync(new AdjuntoExpedienteSubirParametros
+            {
+                TenantId = tenantId.Value,
+                ExpedienteComercialId = expedienteComercialId,
+                UsuarioAccion = usuarioId.Value,
+                Archivo = stream,
+                NombreOriginal = archivo.FileName,
+                MimeType = archivo.ContentType,
+                TamanoBytes = archivo.Length,
+                StorageRootPath = _environment.ContentRootPath,
+                TipoAdjunto = tipoAdjunto ?? "Documento",
+                Titulo = titulo,
+                Descripcion = descripcion,
+                Visibilidad = visibilidad ?? "Interno",
+                bEsPrincipal = bEsPrincipal
+            }, cancellationToken)
+            : await _adjuntoServicio.SubirOportunidadAsync(new AdjuntoOportunidadSubirParametros
+            {
+                TenantId = tenantId.Value,
+                OportunidadId = oportunidadId,
+                UsuarioAccion = usuarioId.Value,
+                Archivo = stream,
+                NombreOriginal = archivo.FileName,
+                MimeType = archivo.ContentType,
+                TamanoBytes = archivo.Length,
+                StorageRootPath = _environment.ContentRootPath,
+                TipoAdjunto = tipoAdjunto ?? "Documento",
+                Titulo = titulo,
+                Descripcion = descripcion,
+                Visibilidad = visibilidad ?? "Interno",
+                bEsPrincipal = bEsPrincipal
+            }, cancellationToken);
 
         return Json(new { success = result.Success, message = result.Error, id = result.Data });
     }

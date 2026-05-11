@@ -36,6 +36,8 @@ public static class InyeccionDependencias
         services.AddScoped<ICotizacionRepositorio, CotizacionRepositorioNulo>();
         services.AddScoped<IMaterialRepositorio, MaterialRepositorioNulo>();
         services.AddScoped<IMaterialProveedorRepositorio, MaterialProveedorRepositorioNulo>();
+        services.AddScoped<IFormaPagoRepositorio, FormaPagoRepositorioNulo>();
+        services.AddScoped<IRecargoCategoriaManoObraRepositorio, RecargoCategoriaManoObraRepositorioNulo>();
         return services;
     }
 
@@ -79,6 +81,8 @@ public static class InyeccionDependencias
         services.AddScoped<IMaterialProveedorRepositorio, MaterialProveedorRepositorio>();
 
         services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
+        services.AddScoped<IFormaPagoRepositorio, FormaPagoRepositorio>();
+        services.AddScoped<IRecargoCategoriaManoObraRepositorio, RecargoCategoriaManoObraRepositorio>();
         return services;
     }
 }

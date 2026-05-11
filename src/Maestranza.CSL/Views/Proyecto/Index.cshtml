@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Proyectos";
+    ViewData["Title"] = "Expedientes comerciales";
     Layout = "_Layout";
 }
 
@@ -32,18 +32,18 @@
         <div class="d-flex align-items-start gap-3">
             <div class="fs-2 text-primary"><i class="mdi mdi-folder-flow"></i></div>
             <div>
-                <h1 class="h3 mb-1">Proyectos</h1>
-                <p class="text-muted mb-0 small">Flujo comercial desde oportunidad o cotizacion directa.</p>
+                <h1 class="h3 mb-1">Expedientes comerciales</h1>
+                <p class="text-muted mb-0 small">Ciclo comercial completo desde propuesta o cotizacion directa.</p>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-success" id="btnProyIniciarPropuesta">
                 <i class="mdi mdi-file-document-plus-outline"></i>
-                <span>Nuevo proyecto: oportunidad</span>
+                <span>Nuevo expediente: propuesta</span>
             </button>
             <button type="button" class="btn btn-outline-primary" id="btnProyIniciarDirecto">
                 <i class="mdi mdi-clipboard-arrow-right-outline"></i>
-                <span>Directo</span>
+                <span>Cotizacion directa</span>
             </button>
         </div>
     </div>
@@ -57,7 +57,7 @@
                 <table class="table table-sm table-hover mb-0" id="tablaProyectos">
                     <thead class="table-light">
                         <tr>
-                            <th>Codigo</th>
+                            <th>Expediente</th>
                             <th>Titulo</th>
                             <th>Cliente</th>
                             <th>Origen</th>
@@ -80,14 +80,14 @@
                 <div class="col-lg-3 col-xl-3 border-end bg-light p-3">
                     <div class="small fw-semibold text-muted text-uppercase mb-2">Fases</div>
                     <div id="listaFasesProyecto">
-                        <div class="text-muted small py-3">Seleccione un flujo.</div>
+                        <div class="text-muted small py-3">Seleccione un expediente.</div>
                     </div>
                 </div>
                 <div class="col-lg-9 col-xl-9 p-3 p-lg-4" id="panelDetalleFaseProyecto">
                     <div class="proy-empty-state">
                         <div>
                             <i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i>
-                            <span>Seleccione un flujo para revisar sus fases.</span>
+                            <span>Seleccione un expediente para revisar sus fases.</span>
                         </div>
                     </div>
                 </div>
@@ -100,7 +100,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalProyPropuestaLabel"><i class="mdi mdi-file-document-plus-outline me-2"></i>Iniciar con propuesta</h5>
+                <h5 class="modal-title" id="modalProyPropuestaLabel"><i class="mdi mdi-file-document-plus-outline me-2"></i>Nuevo expediente con propuesta</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -190,7 +190,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalProyDirectoLabel"><i class="mdi mdi-clipboard-arrow-right-outline me-2"></i>Cotizacion directa</h5>
+                <h5 class="modal-title" id="modalProyDirectoLabel"><i class="mdi mdi-clipboard-arrow-right-outline me-2"></i>Nuevo expediente con cotizacion directa</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -227,7 +227,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btnProyCrearDirecto"><i class="mdi mdi-plus"></i> Crear cotizacion</button>
+                <button type="button" class="btn btn-primary" id="btnProyCrearDirecto"><i class="mdi mdi-plus"></i> Crear expediente</button>
             </div>
         </div>
     </div>

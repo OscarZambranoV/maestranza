@@ -562,6 +562,8 @@ public sealed class TenantAltaRepositorio : ITenantAltaRepositorio
             new { TenantId = tenantId, Actor = actorUsuarioId },
             tr);
 
+        await GiroSiiCatalogo.SembrarAsync(cn, tr, tenantId, actorUsuarioId).ConfigureAwait(false);
+
         if (await ExisteTablaPublicaAsync(cn, tr, "FormaPago").ConfigureAwait(false))
         {
             await cn.ExecuteAsync(
@@ -710,6 +712,29 @@ public sealed class TenantAltaRepositorio : ITenantAltaRepositorio
 
     private static async Task SembrarCatalogosProyectoAsync(IDbConnection cn, IDbTransaction tr, long tenantId, long actorUsuarioId)
     {
+        await cn.ExecuteAsync(
+            @"
+                WITH estados(""Codigo"", ""Nombre"", ""Color"", ""Orden"", ""Final"") AS (
+                    VALUES
+                        ('BORRADOR', 'Borrador', '#6c757d', 1, 0),
+                        ('ENFLUJOAPROBACION', 'En flujo de aprobacion', '#0d6efd', 2, 0),
+                        ('APROBADA', 'Aprobada', '#198754', 3, 0),
+                        ('RECHAZADA', 'Rechazada', '#dc3545', 4, 1)
+                )
+                INSERT INTO public.""EstadoOportunidad"" (
+                    ""TenantId"", ""Codigo"", ""Nombre"", ""Orden"", ""bEsEstadoSistema"",
+                    ""bEsEstadoFinal"", ""Color"", ""bHabilitado"", ""UsuarioCreacion""
+                )
+                SELECT @TenantId, e.""Codigo"", e.""Nombre"", e.""Orden"", 1, e.""Final"", e.""Color"", 1, @Actor
+                FROM estados e
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM public.""EstadoOportunidad"" x
+                    WHERE x.""TenantId"" = @TenantId AND lower(trim(x.""Codigo"")) = lower(trim(e.""Codigo""))
+                      AND COALESCE(x.""bHabilitado"", 1) = 1
+                )",
+            new { TenantId = tenantId, Actor = actorUsuarioId },
+            tr);
+
         await cn.ExecuteAsync(
             @"
                 WITH estados(""Codigo"", ""Nombre"", ""Orden"", ""Final"", ""Color"") AS (

@@ -4,6 +4,9 @@ public sealed class ProyectoFlujoListItemDto
 {
     public string FlujoId { get; init; } = string.Empty;
     public string TipoRaiz { get; init; } = string.Empty;
+    public long? ExpedienteComercialId { get; init; }
+    public string CodigoExpediente { get; init; } = string.Empty;
+    public string EstadoExpediente { get; init; } = string.Empty;
     public long? OportunidadId { get; init; }
     public long? FlujoAprobacionId { get; init; }
     public long? CotizacionId { get; init; }
@@ -41,6 +44,13 @@ public sealed class ProyectoCatalogosDto
     public IReadOnlyList<ClienteSelectorProyectoDto> Clientes { get; init; } = Array.Empty<ClienteSelectorProyectoDto>();
     public IReadOnlyList<OportunidadOrigenProyectoDto> Origenes { get; init; } = Array.Empty<OportunidadOrigenProyectoDto>();
     public IReadOnlyList<DepartamentoSelectorDto> Departamentos { get; init; } = Array.Empty<DepartamentoSelectorDto>();
+    public IReadOnlyList<UsuarioSelectorProyectoDto> Usuarios { get; init; } = Array.Empty<UsuarioSelectorProyectoDto>();
+}
+
+public sealed class UsuarioSelectorProyectoDto
+{
+    public long Id { get; init; }
+    public string NombreCompleto { get; init; } = string.Empty;
 }
 
 public sealed class ProyectoDashboardDto
@@ -61,6 +71,8 @@ public sealed class ProyectoDashboardMetricasDto
 
 public sealed class OportunidadPendienteAprobacionDto
 {
+    public long? ExpedienteComercialId { get; init; }
+    public string CodigoExpediente { get; init; } = string.Empty;
     public long OportunidadId { get; init; }
     public string FlujoId { get; init; } = string.Empty;
     public long FlujoAprobacionId { get; init; }
@@ -95,6 +107,7 @@ public sealed class ProyectoIniciarOportunidadParametros
 {
     public long TenantId { get; init; }
     public long UsuarioAccion { get; init; }
+    public long? ExpedienteComercialId { get; init; }
     public long ClienteId { get; init; }
     public string Titulo { get; init; } = string.Empty;
     public string? Descripcion { get; init; }
@@ -116,6 +129,7 @@ public sealed class ProyectoIniciarCotizacionDirectaParametros
 {
     public long TenantId { get; init; }
     public long UsuarioAccion { get; init; }
+    public long? ExpedienteComercialId { get; init; }
     public long ClienteId { get; init; }
     public string Titulo { get; init; } = string.Empty;
     public string? Descripcion { get; init; }

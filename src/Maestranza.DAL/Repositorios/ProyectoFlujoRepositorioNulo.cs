@@ -32,6 +32,15 @@ public sealed class ProyectoFlujoRepositorioNulo : IProyectoFlujoRepositorio
     public Task<IReadOnlyList<DepartamentoSelectorDto>> ListarDepartamentosAsync(long tenantId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<DepartamentoSelectorDto>>(Array.Empty<DepartamentoSelectorDto>());
 
+    public Task<IReadOnlyList<UsuarioSelectorProyectoDto>> ListarUsuariosAsync(long tenantId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<UsuarioSelectorProyectoDto>>(Array.Empty<UsuarioSelectorProyectoDto>());
+
+    public Task<long> CrearExpedienteComercialAsync(ExpedienteComercialCrearRow row, CancellationToken cancellationToken = default) =>
+        Task.FromResult(0L);
+
+    public Task<bool> ExisteExpedienteComercialAsync(long tenantId, long expedienteComercialId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(false);
+
     public Task<long?> ObtenerEstadoOportunidadIdPorCodigoAsync(long tenantId, string codigo, CancellationToken cancellationToken = default) =>
         Task.FromResult<long?>(null);
 

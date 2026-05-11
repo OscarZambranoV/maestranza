@@ -150,6 +150,36 @@ public sealed class CotizacionController : Controller
         return Json(new { success = result.Success, message = result.Error, id = result.Data });
     }
 
+    [HttpPost]
+    public async Task<IActionResult> EnviarAEvaluacion([FromBody] CotizacionIdInput input, CancellationToken cancellationToken)
+    {
+        var tenantId = ObtenerTenantId();
+        var usuarioId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioId.HasValue) return Unauthorized();
+        var result = await _servicio.EnviarAEvaluacionAsync(tenantId.Value, input.IdCotizacion, usuarioId.Value, cancellationToken);
+        return Json(new { success = result.Success, message = result.Error });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AprobarInterna([FromBody] CotizacionAprobacionInput input, CancellationToken cancellationToken)
+    {
+        var tenantId = ObtenerTenantId();
+        var usuarioId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioId.HasValue) return Unauthorized();
+        var result = await _servicio.AprobarInternaAsync(tenantId.Value, input.IdCotizacion, usuarioId.Value, input.Comentario, cancellationToken);
+        return Json(new { success = result.Success, message = result.Error });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> RechazarInterna([FromBody] CotizacionAprobacionInput input, CancellationToken cancellationToken)
+    {
+        var tenantId = ObtenerTenantId();
+        var usuarioId = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioId.HasValue) return Unauthorized();
+        var result = await _servicio.RechazarInternaAsync(tenantId.Value, input.IdCotizacion, usuarioId.Value, input.Comentario, cancellationToken);
+        return Json(new { success = result.Success, message = result.Error });
+    }
+
     private int? ObtenerTenantId() => HttpContext.Session.GetInt32(SessionKeys.EmpresaId);
 
     private string ObtenerErroresModelo()

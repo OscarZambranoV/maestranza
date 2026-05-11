@@ -1,0 +1,110 @@
+@{
+    ViewData["Title"] = "Recargos por Categoría";
+    Layout = "_Layout";
+    var categoriaId = ViewData["CategoriaId"];
+}
+
+<section class="container-fluid py-4" id="recargoCMOPage" data-initialized="false" data-categoria-id="@categoriaId">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 text-primary"><i class="mdi mdi-percent"></i></div>
+            <div>
+                <h1 class="h3 mb-1">Recargos por Categoría</h1>
+                <p class="text-muted mb-0 small">
+                    Recargos configurables asociados a la categoría de mano de obra.
+                </p>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index", "CategoriaManoObra")" class="btn btn-outline-secondary">
+                <i class="mdi mdi-arrow-left"></i> Volver a categorías
+            </a>
+            <button type="button" class="btn btn-success" id="btnNuevoRecargo">
+                <i class="mdi mdi-plus-circle"></i>
+                <span>Nuevo recargo</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="mdi mdi-format-list-bulleted me-1"></i>Listado</span>
+            <span class="badge bg-secondary" id="badgeConteoRecargos">0</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="tablaRecargos">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Porcentaje</th>
+                            <th>Descripción</th>
+                            <th>Automático</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaRecargosBody">
+                        <tr><td colspan="5" class="text-muted text-center py-3">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalRecargo" tabindex="-1" aria-labelledby="modalRecargoLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalRecargoLabel"><i class="mdi mdi-percent me-2"></i>Nuevo recargo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="frmRecargo" autocomplete="off" onsubmit="return false;">
+                    <input type="hidden" id="idRecargo" value="0" />
+                    <input type="hidden" id="categoriaManoObraId" value="@categoriaId" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombreRecargo" maxlength="160" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Porcentaje <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="porcentajeRecargo" min="0" step="0.01" value="0" required />
+                            <div class="form-text">Ej: 50 para 50%</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="esAutomaticoRecargo" />
+                                <label class="form-check-label" for="esAutomaticoRecargo">Automático</label>
+                            </div>
+                            <div class="form-text">Se aplica automáticamente según turno/horario.</div>
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-12">
+                            <label class="form-label">Descripción</label>
+                            <textarea class="form-control" id="descripcionRecargo" rows="2" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarRecargo">
+                    <i class="mdi mdi-check"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/recargo-categoria-mano-obra.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof inicializarRecargoCMO === 'function') inicializarRecargoCMO();
+        });
+    </script>
+}

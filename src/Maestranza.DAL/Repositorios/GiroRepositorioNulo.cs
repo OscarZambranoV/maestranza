@@ -28,6 +28,9 @@ public sealed class GiroRepositorioNulo : IGiroRepositorio
     public Task<int> ActualizarAsync(GiroUpdateRow row, CancellationToken cancellationToken = default) =>
         Task.FromResult(0);
 
+    public Task<int> ActualizarFavoritoAsync(GiroFavoritoUpdateRow row, CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
+
     public Task<int> MarcarInhabilitadoAsync(long idGiro, long tenantId, long usuarioModificacion, CancellationToken cancellationToken = default) =>
         Task.FromResult(0);
 }

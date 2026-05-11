@@ -86,10 +86,39 @@ public sealed class GiroController : Controller
             Nombre = input.Nombre,
             Codigo = input.Codigo,
             Descripcion = input.Descripcion,
-            Orden = input.Orden
+            Orden = input.Orden,
+            EsFavorito = input.EsFavorito,
+            OrdenFavorito = input.OrdenFavorito
         }, cancellationToken).ConfigureAwait(false);
 
         return Json(new { success = result.Success, message = result.Error, id = result.Data });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CambiarFavorito([FromBody] GiroFavoritoInput input, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return Json(new { success = false, message = ObtenerErroresModelo() });
+        }
+
+        var tenantId = HttpContext.Session.GetInt32(SessionKeys.EmpresaId);
+        var usuarioAccion = HttpContext.Session.GetInt32(SessionKeys.UserId);
+        if (!tenantId.HasValue || !usuarioAccion.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _giroServicio.CambiarFavoritoAsync(new GiroFavoritoParametros
+        {
+            IdGiro = input.IdGiro,
+            TenantId = tenantId.Value,
+            UsuarioAccion = usuarioAccion.Value,
+            EsFavorito = input.EsFavorito,
+            OrdenFavorito = input.OrdenFavorito
+        }, cancellationToken).ConfigureAwait(false);
+
+        return Json(new { success = result.Success, message = result.Error });
     }
 
     [HttpPost]

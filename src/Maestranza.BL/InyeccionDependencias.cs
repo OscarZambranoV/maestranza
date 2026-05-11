@@ -51,6 +51,8 @@ public static class InyeccionDependencias
         services.AddScoped<ICotizacionServicio, CotizacionServicio>();
         services.AddScoped<IMaterialServicio, MaterialServicio>();
         services.AddScoped<IMaterialProveedorServicio, MaterialProveedorServicio>();
+        services.AddScoped<IFormaPagoServicio, FormaPagoServicio>();
+        services.AddScoped<IRecargoCategoriaManoObraServicio, RecargoCategoriaManoObraServicio>();
         return services;
     }
 }

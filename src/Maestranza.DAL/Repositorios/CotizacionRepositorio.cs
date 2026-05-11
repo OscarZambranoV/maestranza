@@ -378,6 +378,95 @@ public sealed class CotizacionRepositorio : ICotizacionRepositorio
         return _session.Connection.ExecuteAsync(sql, new { TenantId = tenantId, CotizacionId = cotizacionId, Estado = estado, UsuarioAccion = usuarioAccion }, _session.Transaction);
     }
 
+    public Task<int> EnviarAEvaluacionAsync(long tenantId, long cotizacionId, long usuarioAccion, CancellationToken cancellationToken = default)
+    {
+        const string sql = @"
+            UPDATE public.""Cotizacion""
+            SET ""Estado"" = 'EnEvaluacion',
+                ""FechaModificacion"" = NOW(),
+                ""UsuarioModificacion"" = @UsuarioAccion
+            WHERE ""TenantId"" = @TenantId
+              AND ""Id"" = @CotizacionId
+              AND ""Estado"" = 'Borrador'
+              AND COALESCE(""bHabilitado"", 1) = 1";
+        return _session.Connection.ExecuteAsync(sql, new { TenantId = tenantId, CotizacionId = cotizacionId, UsuarioAccion = usuarioAccion }, _session.Transaction);
+    }
+
+    public Task<int> AprobarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default)
+    {
+        const string sql = @"
+            UPDATE public.""Cotizacion""
+            SET ""AprobadorInternoId"" = @UsuarioAccion,
+                ""FechaAprobacionInterna"" = NOW(),
+                ""ComentarioAprobacionInterna"" = @Comentario,
+                ""FechaModificacion"" = NOW(),
+                ""UsuarioModificacion"" = @UsuarioAccion
+            WHERE ""TenantId"" = @TenantId
+              AND ""Id"" = @CotizacionId
+              AND ""Estado"" = 'EnEvaluacion'
+              AND COALESCE(""bHabilitado"", 1) = 1";
+        return _session.Connection.ExecuteAsync(sql, new { TenantId = tenantId, CotizacionId = cotizacionId, UsuarioAccion = usuarioAccion, Comentario = comentario }, _session.Transaction);
+    }
+
+    public Task<int> RechazarInternaAsync(long tenantId, long cotizacionId, long usuarioAccion, string? comentario, CancellationToken cancellationToken = default)
+    {
+        const string sql = @"
+            UPDATE public.""Cotizacion""
+            SET ""Estado"" = 'Borrador',
+                ""AprobadorInternoId"" = NULL,
+                ""FechaAprobacionInterna"" = NULL,
+                ""ComentarioAprobacionInterna"" = @Comentario,
+                ""FechaModificacion"" = NOW(),
+                ""UsuarioModificacion"" = @UsuarioAccion
+            WHERE ""TenantId"" = @TenantId
+              AND ""Id"" = @CotizacionId
+              AND ""Estado"" = 'EnEvaluacion'
+              AND COALESCE(""bHabilitado"", 1) = 1";
+        return _session.Connection.ExecuteAsync(sql, new { TenantId = tenantId, CotizacionId = cotizacionId, UsuarioAccion = usuarioAccion, Comentario = comentario }, _session.Transaction);
+    }
+
+    public async Task<bool> TieneAprobacionInternaAsync(long tenantId, long cotizacionId, CancellationToken cancellationToken = default)
+    {
+        const string sql = @"
+            SELECT 1
+            FROM public.""Cotizacion""
+            WHERE ""TenantId"" = @TenantId
+              AND ""Id"" = @CotizacionId
+              AND ""AprobadorInternoId"" IS NOT NULL
+              AND ""FechaAprobacionInterna"" IS NOT NULL
+              AND COALESCE(""bHabilitado"", 1) = 1
+            LIMIT 1";
+        var result = await _session.Connection.QueryFirstOrDefaultAsync<int?>(sql, new { TenantId = tenantId, CotizacionId = cotizacionId }, _session.Transaction);
+        return result.HasValue && result.Value == 1;
+    }
+
+    public async Task CerrarOportunidadComoGanadaAsync(long tenantId, long oportunidadId, long usuarioAccion, CancellationToken cancellationToken = default)
+    {
+        const string sql = @"
+            UPDATE public.""Oportunidad""
+            SET ""Estado"" = 'Ganada',
+                ""MotivoCierreId"" = (
+                    SELECT ""Id"" FROM public.""MotivoCierreOportunidad""
+                    WHERE ""TenantId"" = @TenantId
+                      AND ""Nombre"" = 'Adjudicada y firmada'
+                      AND COALESCE(""bHabilitado"", 1) = 1
+                    LIMIT 1
+                ),
+                ""FechaModificacion"" = NOW(),
+                ""UsuarioModificacion"" = @UsuarioAccion
+            WHERE ""TenantId"" = @TenantId
+              AND ""Id"" = @OportunidadId
+              AND COALESCE(""bHabilitado"", 1) = 1
+              AND EXISTS (
+                  SELECT 1 FROM public.""MotivoCierreOportunidad""
+                  WHERE ""TenantId"" = @TenantId
+                    AND ""Nombre"" = 'Adjudicada y firmada'
+                    AND COALESCE(""bHabilitado"", 1) = 1
+              )";
+
+        await _session.Connection.ExecuteAsync(sql, new { TenantId = tenantId, OportunidadId = oportunidadId, UsuarioAccion = usuarioAccion }, _session.Transaction);
+    }
+
     public async Task<long?> ObtenerProyectoPorCotizacionAsync(long tenantId, long cotizacionId, CancellationToken cancellationToken = default)
     {
         const string sql = @"
@@ -395,13 +484,14 @@ public sealed class CotizacionRepositorio : ICotizacionRepositorio
         var sql = await SoportaClienteEnCotizacionAsync(cancellationToken)
             ? @"
             INSERT INTO public.""Proyecto"" (
-                ""TenantId"", ""Codigo"", ""Nombre"", ""Descripcion"", ""CotizacionId"", ""OportunidadId"",
+                ""TenantId"", ""ExpedienteComercialId"", ""Codigo"", ""Nombre"", ""Descripcion"", ""CotizacionId"", ""OportunidadId"",
                 ""ClienteId"", ""JefeProyectoId"", ""DepartamentoId"", ""FechaInicioPlanificada"",
                 ""FechaTerminoPlanificada"", ""EstadoProyectoId"", ""MontoAdjudicado"", ""Moneda"",
                 ""bEsExentoIVA"", ""EstadoPagoCliente"", ""MontoCobrado"", ""bHabilitado"", ""UsuarioCreacion""
             )
             SELECT
                 c.""TenantId"",
+                COALESCE(c.""ExpedienteComercialId"", op.""ExpedienteComercialId""),
                 @Codigo,
                 c.""Titulo"",
                 c.""Descripcion"",
@@ -434,13 +524,14 @@ public sealed class CotizacionRepositorio : ICotizacionRepositorio
             RETURNING ""Id"""
             : @"
             INSERT INTO public.""Proyecto"" (
-                ""TenantId"", ""Codigo"", ""Nombre"", ""Descripcion"", ""CotizacionId"", ""OportunidadId"",
+                ""TenantId"", ""ExpedienteComercialId"", ""Codigo"", ""Nombre"", ""Descripcion"", ""CotizacionId"", ""OportunidadId"",
                 ""ClienteId"", ""JefeProyectoId"", ""DepartamentoId"", ""FechaInicioPlanificada"",
                 ""FechaTerminoPlanificada"", ""EstadoProyectoId"", ""MontoAdjudicado"", ""Moneda"",
                 ""bEsExentoIVA"", ""EstadoPagoCliente"", ""MontoCobrado"", ""bHabilitado"", ""UsuarioCreacion""
             )
             SELECT
                 c.""TenantId"",
+                COALESCE(c.""ExpedienteComercialId"", op.""ExpedienteComercialId""),
                 @Codigo,
                 c.""Titulo"",
                 c.""Descripcion"",

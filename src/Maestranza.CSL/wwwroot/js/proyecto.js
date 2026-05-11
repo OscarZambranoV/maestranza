@@ -9,11 +9,13 @@ let proyModalPropuesta = null;
 let proyModalDirecto = null;
 
 const PROY_FASE_ICON = {
+    Expediente: 'mdi-folder-outline',
     Oportunidad: 'mdi-file-document-outline',
     Aprobacion: 'mdi-check-decagram-outline',
     Cotizacion: 'mdi-clipboard-text-outline',
     Aceptacion: 'mdi-account-check-outline',
-    Planificacion: 'mdi-sitemap-outline'
+    Planificacion: 'mdi-sitemap-outline',
+    Cobranza: 'mdi-cash-register'
 };
 
 function proyEsc(value) {
@@ -64,6 +66,9 @@ function proyNormalizeFlujo(raw) {
     const r = raw || {};
     return {
         flujoId: r.flujoId || r.FlujoId || '',
+        expedienteComercialId: Number(r.expedienteComercialId || r.ExpedienteComercialId || 0) || null,
+        codigoExpediente: r.codigoExpediente || r.CodigoExpediente || '',
+        estadoExpediente: r.estadoExpediente || r.EstadoExpediente || '',
         oportunidadId: Number(r.oportunidadId || r.OportunidadId || 0) || null,
         cotizacionId: Number(r.cotizacionId || r.CotizacionId || 0) || null,
         proyectoId: Number(r.proyectoId || r.ProyectoId || 0) || null,
@@ -117,7 +122,7 @@ function proyRenderTabla() {
     }
 
     if (!proyFlujos.length) {
-        body.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-3">Sin flujos de proyecto registrados.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-3">Sin expedientes comerciales registrados.</td></tr>';
         return;
     }
 
@@ -128,7 +133,7 @@ function proyRenderTabla() {
             <td>${proyEsc(f.titulo)}</td>
             <td>${proyEsc(f.cliente)}</td>
             <td><span class="badge bg-light text-dark border">${proyEsc(f.origen)}</span></td>
-            <td>${proyEsc(f.faseActual)}</td>
+            <td>${proyEsc(f.faseActual)}${f.estadoOportunidad === 'Aprobada' && f.cotizacionId && (!f.estadoCotizacion || f.estadoCotizacion === 'Borrador') ? ' <span class="badge bg-info">Lista cot.</span>' : ''}</td>
             <td class="text-nowrap">${proyEsc(proyFecha(f.fechaInicio))}</td>
             <td class="text-end text-nowrap">${proyEsc(proyMoney(f.monto))}</td>
         </tr>`;
@@ -147,7 +152,7 @@ function proyRenderFases(fases) {
     if (!cont) return;
 
     if (!fases || !fases.length) {
-        cont.innerHTML = '<div class="text-muted small py-3">Seleccione un flujo.</div>';
+        cont.innerHTML = '<div class="text-muted small py-3">Seleccione un expediente.</div>';
         return;
     }
 
@@ -171,7 +176,7 @@ function proyRenderFases(fases) {
 function proyRenderDetalleVacio() {
     const panel = document.getElementById('panelDetalleFaseProyecto');
     if (!panel) return;
-    panel.innerHTML = '<div class="proy-empty-state"><div><i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i><span>Seleccione un flujo para revisar sus fases.</span></div></div>';
+    panel.innerHTML = '<div class="proy-empty-state"><div><i class="mdi mdi-cursor-default-click-outline fs-1 d-block mb-2"></i><span>Seleccione un expediente para revisar sus fases.</span></div></div>';
 }
 
 function proyKv(label, value) {
@@ -185,7 +190,41 @@ function proyKv(label, value) {
 
 function proyRead(data, name) {
     if (!data) return '';
-    return data[name] ?? data[name.charAt(0).toUpperCase() + name.slice(1)] ?? '';
+    const pascal = name.charAt(0).toUpperCase() + name.slice(1);
+    const camel = name.charAt(0).toLowerCase() + name.slice(1);
+    return data[name] ?? data[pascal] ?? data[camel] ?? '';
+}
+
+function proyRenderCobranza(detalle) {
+    const resumen = detalle.resumen || detalle.Resumen || {};
+    const facturas = detalle.facturas || detalle.Facturas || [];
+    const rows = Array.isArray(facturas) ? facturas : [];
+
+    return `<div class="row g-2 mb-3">
+        ${proyKv('Facturas', proyRead(resumen, 'facturas') || 0)}
+        ${proyKv('Total facturado', proyMoney(proyRead(resumen, 'totalFacturado')))}
+        ${proyKv('Pagado', proyMoney(proyRead(resumen, 'totalPagado')))}
+        ${proyKv('Saldo', proyMoney(proyRead(resumen, 'saldo')))}
+    </div>
+    ${rows.length ? `<div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Factura</th><th>Estado</th><th>Emision</th><th>Vencimiento</th><th class="text-end">Total</th><th class="text-end">Pagado</th><th class="text-end">Saldo</th></tr></thead>
+            <tbody>${rows.map(function (f) {
+                return `<tr>
+                    <td>
+                        <div class="fw-semibold">${proyEsc(proyRead(f, 'numero'))}</div>
+                        <div class="small text-muted">${proyEsc(proyRead(f, 'codigoProyecto') || proyRead(f, 'codigoCotizacion') || '-')}</div>
+                    </td>
+                    <td>${proyEsc(proyRead(f, 'estado'))}</td>
+                    <td>${proyEsc(proyFecha(proyRead(f, 'fechaEmision')))}</td>
+                    <td>${proyEsc(proyFecha(proyRead(f, 'fechaVencimiento')))}</td>
+                    <td class="text-end text-nowrap">${proyEsc(proyMoney(proyRead(f, 'total')))}</td>
+                    <td class="text-end text-nowrap">${proyEsc(proyMoney(proyRead(f, 'montoPagado')))}</td>
+                    <td class="text-end text-nowrap">${proyEsc(proyMoney(proyRead(f, 'saldo')))}</td>
+                </tr>`;
+            }).join('')}</tbody>
+        </table>
+    </div>` : '<div class="alert alert-light border mb-0">Sin facturas asociadas a este expediente.</div>'}`;
 }
 
 function proyRenderDetalle(tipo, data) {
@@ -197,7 +236,20 @@ function proyRenderDetalle(tipo, data) {
     let actions = '';
     let body = '';
 
-    if (tipo === 'Oportunidad') {
+    if (tipo === 'Expediente') {
+        body = `<div class="row g-2">
+            ${proyKv('Folio', proyRead(detalle, 'codigo') || flujo.codigoExpediente || flujo.codigo)}
+            ${proyKv('Estado expediente', proyRead(detalle, 'estado') || flujo.estadoExpediente)}
+            ${proyKv('Cliente', proyRead(detalle, 'cliente') || flujo.cliente)}
+            ${proyKv('Responsable', proyRead(detalle, 'responsable'))}
+            ${proyKv('Oportunidad', proyRead(detalle, 'codigoOportunidad') || '-')}
+            ${proyKv('Cotizacion', proyRead(detalle, 'codigoCotizacion') || '-')}
+            ${proyKv('Proyecto', proyRead(detalle, 'codigoProyecto') || '-')}
+            ${proyKv('Creacion', proyFecha(proyRead(detalle, 'fechaCreacion') || flujo.fechaInicio))}
+        </div>
+        <div class="border rounded p-3 mt-3"><div class="small text-muted fw-semibold mb-1">Descripcion</div>${proyEsc(proyRead(detalle, 'descripcion') || '-')}</div>
+        ${proyRenderAdjuntosOportunidad()}`;
+    } else if (tipo === 'Oportunidad') {
         actions = [
             proyActionButton('enviar-aprobacion-oportunidad', 'Enviar a aprobacion', 'btn-outline-primary', 'mdi-send-check-outline')
         ].join('');
@@ -214,7 +266,6 @@ function proyRenderDetalle(tipo, data) {
             ${proyKv('Entrega estimada', proyFecha(proyRead(detalle, 'FechaEstimadaEntrega')))}
         </div>
         <div class="border rounded p-3 mt-3"><div class="small text-muted fw-semibold mb-1">Descripcion</div>${proyEsc(proyRead(detalle, 'Descripcion') || '-')}</div>`;
-        body += proyRenderAdjuntosOportunidad();
     } else if (tipo === 'Aprobacion') {
         const flujoAp = detalle.flujo || detalle.Flujo || {};
         const pasos = detalle.pasos || detalle.Pasos || [];
@@ -230,6 +281,20 @@ function proyRenderDetalle(tipo, data) {
         ${proyRenderPasos(pasos)}`;
     } else if (tipo === 'Cotizacion') {
         if (detalle && (proyRead(detalle, 'Id') || proyRead(detalle, 'Codigo'))) {
+            var estadoCot = proyRead(detalle, 'Estado');
+            var tieneAprobInterna = proyRead(detalle, 'AprobadorInternoId') != null && proyRead(detalle, 'AprobadorInternoId') !== '' && Number(proyRead(detalle, 'AprobadorInternoId')) !== 0;
+            var linkEditor = '<a href="' + proyAttr(typeof construirUrl === 'function' ? construirUrl('Cotizacion/Index') : 'Cotizacion/Index') + '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-pencil"></i> Editar lineas</a>';
+
+            if (estadoCot === 'Borrador') {
+                actions = linkEditor + proyActionButton('enviar-evaluacion-cotizacion', 'Enviar a evaluacion', 'btn-primary', 'mdi-send-check-outline');
+            } else if (estadoCot === 'EnEvaluacion' && !tieneAprobInterna) {
+                actions = linkEditor + proyActionButton('aprobar-interna-cotizacion', 'Aprobar', 'btn-success', 'mdi-check') + proyActionButton('rechazar-interna-cotizacion', 'Rechazar', 'btn-outline-danger', 'mdi-close');
+            } else if (estadoCot === 'EnEvaluacion' && tieneAprobInterna) {
+                actions = linkEditor + proyActionButton('enviar-cliente-cotizacion', 'Enviar al cliente', 'btn-primary', 'mdi-send');
+            } else {
+                actions = linkEditor;
+            }
+
             body = `<div class="row g-2">
                 ${proyKv('Codigo', proyRead(detalle, 'Codigo'))}
                 ${proyKv('Estado', proyRead(detalle, 'Estado'))}
@@ -243,12 +308,20 @@ function proyRenderDetalle(tipo, data) {
             body = '<div class="alert alert-light border mb-0">La oportunidad aprobada queda lista para generar una cotizacion Borrador con origen Oportunidad.</div>';
         }
     } else if (tipo === 'Aceptacion') {
+        var estadoAcep = proyRead(detalle, 'Estado');
+        if (estadoAcep === 'Enviada') {
+            actions = proyActionButton('cliente-acepto', 'Cliente acepto', 'btn-success', 'mdi-check') + proyActionButton('cliente-rechazo', 'Cliente rechazo', 'btn-outline-danger', 'mdi-close');
+        }
         body = `<div class="row g-2">
             ${proyKv('Estado cotizacion', proyRead(detalle, 'Estado'))}
             ${proyKv('Fecha envio cliente', proyFecha(proyRead(detalle, 'FechaEnvioCliente')))}
             ${proyKv('Fecha respuesta cliente', proyFecha(proyRead(detalle, 'FechaRespuestaCliente')))}
             ${proyKv('Total', proyMoney(proyRead(detalle, 'TotalConIVA')))}
         </div>`;
+    } else if (tipo === 'Cobranza') {
+        var linkFacturacion = typeof construirUrl === 'function' ? construirUrl('PagoCliente/Index') : 'PagoCliente/Index';
+        actions = '<a href="' + proyAttr(linkFacturacion) + '" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-cash-plus"></i> Ir a facturacion</a>';
+        body = proyRenderCobranza(detalle);
     } else {
         body = detalle && proyRead(detalle, 'Id')
             ? `<div class="row g-2">
@@ -268,8 +341,8 @@ function proyRenderDetalle(tipo, data) {
         <div class="d-flex flex-wrap gap-2">${actions}</div>
     </div>${body}`;
 
-    if (tipo === 'Oportunidad' && flujo.oportunidadId) {
-        proyCargarAdjuntosOportunidad(flujo.oportunidadId);
+    if (tipo === 'Expediente' && (flujo.expedienteComercialId || flujo.oportunidadId)) {
+        proyCargarAdjuntosOportunidad();
     }
 }
 
@@ -277,7 +350,7 @@ function proyRenderAdjuntosOportunidad() {
     return `<div class="border rounded p-3 mt-3" id="proyAdjuntosOportunidadBox">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
-                <div class="fw-semibold"><i class="mdi mdi-paperclip me-1"></i>Adjuntos de oportunidad</div>
+                <div class="fw-semibold"><i class="mdi mdi-paperclip me-1"></i>Adjuntos de expediente</div>
                 <div class="small text-muted">Archivos guardados por ruta en la tabla Adjunto.</div>
             </div>
         </div>
@@ -324,11 +397,14 @@ function proyRenderAdjuntosOportunidad() {
     </div>`;
 }
 
-function proyCargarAdjuntosOportunidad(oportunidadId) {
+function proyCargarAdjuntosOportunidad() {
     const cont = document.getElementById('proyAdjuntosOportunidadLista');
     if (!cont) return;
+    const flujo = proyFlujos.find(function (f) { return f.flujoId === proyFlujoActivo; });
+    const expedienteId = flujo?.expedienteComercialId || 0;
+    const oportunidadId = flujo?.oportunidadId || 0;
 
-    fetchGetJsonSinLoading(`Proyectos/AdjuntosOportunidad?oportunidadId=${encodeURIComponent(oportunidadId)}`, function (data) {
+    fetchGetJsonSinLoading(`Proyectos/AdjuntosOportunidad?expedienteComercialId=${encodeURIComponent(expedienteId)}&oportunidadId=${encodeURIComponent(oportunidadId)}`, function (data) {
         proyRenderAdjuntosLista(Array.isArray(data) ? data : []);
     }, function () {
         cont.innerHTML = '<div class="alert alert-light border text-danger mb-0">No se pudieron cargar los adjuntos.</div>';
@@ -340,7 +416,7 @@ function proyRenderAdjuntosLista(adjuntos) {
     if (!cont) return;
 
     if (!adjuntos.length) {
-        cont.innerHTML = '<div class="alert alert-light border mb-0">Sin adjuntos registrados para esta oportunidad.</div>';
+        cont.innerHTML = '<div class="alert alert-light border mb-0">Sin adjuntos registrados para este expediente.</div>';
         return;
     }
 
@@ -375,11 +451,12 @@ function proyRenderAdjuntosLista(adjuntos) {
 function proySubirAdjuntoOportunidad() {
     const flujo = proyFlujos.find(function (f) { return f.flujoId === proyFlujoActivo; });
     const archivo = document.getElementById('proyAdjArchivo')?.files?.[0];
-    if (!flujo || !flujo.oportunidadId) { proyToastError('Seleccione una oportunidad.'); return; }
+    if (!flujo || (!flujo.expedienteComercialId && !flujo.oportunidadId)) { proyToastError('Seleccione un expediente.'); return; }
     if (!archivo) { proyToastError('Debe seleccionar un archivo.'); return; }
 
     const formData = new FormData();
-    formData.append('oportunidadId', flujo.oportunidadId);
+    formData.append('expedienteComercialId', flujo.expedienteComercialId || 0);
+    formData.append('oportunidadId', flujo.oportunidadId || 0);
     formData.append('archivo', archivo);
     formData.append('tipoAdjunto', proyGet('proyAdjTipo') || 'Documento');
     formData.append('titulo', (proyGet('proyAdjTitulo') || '').trim());
@@ -398,7 +475,7 @@ function proySubirAdjuntoOportunidad() {
         proySet('proyAdjDescripcion', '');
         const file = document.getElementById('proyAdjArchivo');
         if (file) file.value = '';
-        proyCargarAdjuntosOportunidad(flujo.oportunidadId);
+        proyCargarAdjuntosOportunidad();
     });
 }
 
@@ -412,7 +489,7 @@ function proyEliminarAdjuntoOportunidad(adjuntoId) {
 
             const flujo = proyFlujos.find(function (f) { return f.flujoId === proyFlujoActivo; });
             proyToastOk('Adjunto eliminado');
-            if (flujo?.oportunidadId) proyCargarAdjuntosOportunidad(flujo.oportunidadId);
+            if (flujo?.expedienteComercialId || flujo?.oportunidadId) proyCargarAdjuntosOportunidad();
         });
     };
 
@@ -451,7 +528,8 @@ function proyCargarCatalogos(callback) {
         proyCatalogos = {
             clientes: resp?.clientes || resp?.Clientes || [],
             origenes: resp?.origenes || resp?.Origenes || [],
-            departamentos: resp?.departamentos || resp?.Departamentos || []
+            departamentos: resp?.departamentos || resp?.Departamentos || [],
+            usuarios: resp?.usuarios || resp?.Usuarios || []
         };
         proyPoblarCatalogos();
         if (typeof callback === 'function') callback(proyCatalogos);
@@ -663,7 +741,7 @@ function proyListar(seleccionarFlujoId) {
         }
     }, function () {
         const body = document.getElementById('tablaProyectosBody');
-        if (body) body.innerHTML = '<tr><td colspan="7" class="text-danger text-center py-3">No se pudo cargar Proyectos/Listar</td></tr>';
+        if (body) body.innerHTML = '<tr><td colspan="7" class="text-danger text-center py-3">No se pudo cargar la lista de expedientes.</td></tr>';
     });
 }
 
@@ -678,10 +756,13 @@ function proySeleccionarFlujo(flujoId) {
 }
 
 function proyTipoDesdeFase(fase) {
+    if (fase === 'Expediente') return 'Expediente';
     if (fase === 'Aprobacion oportunidad') return 'Aprobacion';
     if (fase === 'Aceptacion cliente') return 'Aceptacion';
+    if (fase === 'Proyecto / OT') return 'Planificacion';
     if (fase === 'Planificacion / OT') return 'Planificacion';
     if (fase === 'Cotizacion') return 'Cotizacion';
+    if (fase === 'Cobranza') return 'Cobranza';
     return 'Oportunidad';
 }
 
@@ -733,10 +814,11 @@ function proyCrearOportunidad() {
             return;
         }
 
-        proyToastOk('Oportunidad enviada a aprobacion');
+        const flujoId = resp?.flujoId || resp?.FlujoId || `EXP-${resp?.expedienteId || resp?.ExpedienteId || resp?.id || resp?.Id}`;
+        proyToastOk('Expediente enviado a aprobacion');
         proyModalPropuesta?.hide();
         proyLimpiarModalOportunidad();
-        proyListar(`OP-${resp.id || resp.Id}`);
+        proyListar(flujoId);
     });
 }
 
@@ -761,10 +843,11 @@ function proyCrearCotizacionDirecta() {
             return;
         }
 
-        proyToastOk('Cotizacion directa creada');
+        const flujoId = resp?.flujoId || resp?.FlujoId || `EXP-${resp?.expedienteId || resp?.ExpedienteId || resp?.id || resp?.Id}`;
+        proyToastOk('Expediente con cotizacion directa creado');
         proyModalDirecto?.hide();
         proyLimpiarModalDirecto();
-        proyListar(`COT-${resp.id || resp.Id}`);
+        proyListar(flujoId);
     });
 }
 
@@ -794,6 +877,119 @@ function proyAccionOportunidad(action) {
         proyToastOk('Accion ejecutada');
         proyListar(proyFlujoActivo);
     });
+}
+
+function proyAccionCotizacion(action) {
+    const flujo = proyFlujos.find(function (f) { return f.flujoId === proyFlujoActivo; });
+    if (!flujo || !flujo.cotizacionId) {
+        proyToastError('Seleccione un expediente con cotizacion.');
+        return;
+    }
+
+    const endpoints = {
+        'enviar-evaluacion-cotizacion': 'Cotizacion/EnviarAEvaluacion',
+        'aprobar-interna-cotizacion': 'Cotizacion/AprobarInterna',
+        'rechazar-interna-cotizacion': 'Cotizacion/RechazarInterna',
+        'enviar-cliente-cotizacion': 'Cotizacion/EnviarCliente'
+    };
+    const url = endpoints[action];
+    if (!url) return;
+
+    const payload = { idCotizacion: flujo.cotizacionId, comentario: null };
+
+    if (action === 'rechazar-interna-cotizacion') {
+        const ejecutar = function () {
+            fetchPostJsonSinLoading(url, payload, function (resp) {
+                if (!resp || !resp.success) {
+                    proyToastError(resp?.message || 'No se pudo ejecutar la accion.');
+                    return;
+                }
+                proyToastOk('Cotizacion devuelta a Borrador');
+                proyListar(proyFlujoActivo);
+            });
+        };
+        if (typeof confirmar === 'function') {
+            confirmar('La cotizacion volvera a estado Borrador para ser corregida.', 'Rechazar cotizacion', ejecutar);
+        } else {
+            ejecutar();
+        }
+        return;
+    }
+
+    fetchPostJsonSinLoading(url, payload, function (resp) {
+        if (!resp || !resp.success) {
+            proyToastError(resp?.message || 'No se pudo ejecutar la accion.');
+            return;
+        }
+        proyToastOk('Accion ejecutada');
+        proyListar(proyFlujoActivo);
+    });
+}
+
+function proyRegistrarRespuestaCliente(aceptada) {
+    const flujo = proyFlujos.find(function (f) { return f.flujoId === proyFlujoActivo; });
+    if (!flujo || !flujo.cotizacionId) {
+        proyToastError('Seleccione un expediente con cotizacion.');
+        return;
+    }
+
+    if (aceptada) {
+        var usuarios = proyCatalogos.usuarios || [];
+        var optionsHtml = usuarios.map(function (u) {
+            var id = u.id || u.Id || 0;
+            var nombre = u.nombreCompleto || u.NombreCompleto || '';
+            return '<option value="' + proyAttr(id) + '">' + proyEsc(nombre) + '</option>';
+        }).join('');
+
+        Swal.fire({
+            title: 'Confirmar adjudicacion',
+            html: '<div class="text-start"><label class="form-label">Jefe de Proyecto</label><select class="form-select" id="swalJefeProyecto">' + optionsHtml + '</select></div>',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'Adjudicar y crear proyecto',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2c5282',
+            preConfirm: function () {
+                var select = document.getElementById('swalJefeProyecto');
+                var jefeId = Number(select ? select.value : 0);
+                if (jefeId <= 0) {
+                    Swal.showValidationMessage('Debe seleccionar un jefe de proyecto.');
+                    return false;
+                }
+                return { jefeProyectoId: jefeId };
+            }
+        }).then(function (result) {
+            if (result.isConfirmed && result.value) {
+                var payload = { cotizacionId: flujo.cotizacionId, aceptada: true, jefeProyectoId: result.value.jefeProyectoId };
+                fetchPostJsonSinLoading('Proyectos/RegistrarRespuestaCliente', payload, function (resp) {
+                    if (!resp || !resp.success) {
+                        proyToastError(resp?.message || 'No se pudo adjudicar.');
+                        return;
+                    }
+                    proyToastOk('Cotizacion adjudicada y proyecto creado');
+                    proyListar(proyFlujoActivo);
+                });
+            }
+        });
+    } else {
+        var ejecutar = function () {
+            var payload = { cotizacionId: flujo.cotizacionId, aceptada: false, jefeProyectoId: 0 };
+            fetchPostJsonSinLoading('Proyectos/RegistrarRespuestaCliente', payload, function (resp) {
+                if (!resp || !resp.success) {
+                    proyToastError(resp?.message || 'No se pudo registrar el rechazo.');
+                    return;
+                }
+                proyToastOk('Cotizacion marcada como Perdida');
+                proyListar(proyFlujoActivo);
+            });
+        };
+
+        if (typeof confirmar === 'function') {
+            confirmar('La cotizacion quedara en estado Perdida.', 'Rechazar cotizacion', ejecutar);
+        } else {
+            ejecutar();
+        }
+    }
 }
 
 function proyLimpiarModalOportunidad() {
@@ -861,6 +1057,21 @@ function inicializarProyectos() {
 
         if (action === 'eliminar-adjunto-oportunidad') {
             proyEliminarAdjuntoOportunidad(btn.getAttribute('data-adjunto-id'));
+            return;
+        }
+
+        if (action.indexOf('cotizacion') >= 0) {
+            proyAccionCotizacion(action);
+            return;
+        }
+
+        if (action === 'cliente-acepto') {
+            proyRegistrarRespuestaCliente(true);
+            return;
+        }
+
+        if (action === 'cliente-rechazo') {
+            proyRegistrarRespuestaCliente(false);
             return;
         }
 

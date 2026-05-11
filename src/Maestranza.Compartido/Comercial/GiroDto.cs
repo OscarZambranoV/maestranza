@@ -7,4 +7,6 @@ public sealed class GiroListaItemDto
     public string? Codigo { get; init; }
     public string? Descripcion { get; init; }
     public int Orden { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
 }

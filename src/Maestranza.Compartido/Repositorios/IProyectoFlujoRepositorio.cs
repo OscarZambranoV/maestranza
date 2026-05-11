@@ -22,6 +22,12 @@ public interface IProyectoFlujoRepositorio
 
     Task<IReadOnlyList<DepartamentoSelectorDto>> ListarDepartamentosAsync(long tenantId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<UsuarioSelectorProyectoDto>> ListarUsuariosAsync(long tenantId, CancellationToken cancellationToken = default);
+
+    Task<long> CrearExpedienteComercialAsync(ExpedienteComercialCrearRow row, CancellationToken cancellationToken = default);
+
+    Task<bool> ExisteExpedienteComercialAsync(long tenantId, long expedienteComercialId, CancellationToken cancellationToken = default);
+
     Task<long?> ObtenerEstadoOportunidadIdPorCodigoAsync(long tenantId, string codigo, CancellationToken cancellationToken = default);
 
     Task<long> InsertarOportunidadAsync(ProyectoIniciarOportunidadParametros p, long estadoOportunidadId, CancellationToken cancellationToken = default);
@@ -75,6 +81,16 @@ public sealed class ProyectoEtapaAprobacionRow
     public long DepartamentoId { get; init; }
     public long? RolRequeridoId { get; init; }
     public bool bEsObligatoria { get; init; }
+}
+
+public sealed class ExpedienteComercialCrearRow
+{
+    public long TenantId { get; init; }
+    public long ClienteId { get; init; }
+    public long? ResponsableId { get; init; }
+    public string Titulo { get; init; } = string.Empty;
+    public string? Descripcion { get; init; }
+    public long UsuarioAccion { get; init; }
 }
 
 public sealed class ProyectoPasoAprobacionRow

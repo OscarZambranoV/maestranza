@@ -18,6 +18,8 @@ public interface IGiroRepositorio
 
     Task<int> ActualizarAsync(GiroUpdateRow row, CancellationToken cancellationToken = default);
 
+    Task<int> ActualizarFavoritoAsync(GiroFavoritoUpdateRow row, CancellationToken cancellationToken = default);
+
     Task<int> MarcarInhabilitadoAsync(long idGiro, long tenantId, long usuarioModificacion, CancellationToken cancellationToken = default);
 }
 
@@ -28,6 +30,8 @@ public sealed class GiroInsertRow
     public string? Codigo { get; init; }
     public string? Descripcion { get; init; }
     public int Orden { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
     public long UsuarioCreacion { get; init; }
 }
 
@@ -39,5 +43,16 @@ public sealed class GiroUpdateRow
     public string? Codigo { get; init; }
     public string? Descripcion { get; init; }
     public int Orden { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
+    public long UsuarioModificacion { get; init; }
+}
+
+public sealed class GiroFavoritoUpdateRow
+{
+    public long Id { get; init; }
+    public long TenantId { get; init; }
+    public bool EsFavorito { get; init; }
+    public int OrdenFavorito { get; init; }
     public long UsuarioModificacion { get; init; }
 }

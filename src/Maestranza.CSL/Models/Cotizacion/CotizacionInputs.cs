@@ -99,3 +99,11 @@ public sealed class CotizacionAdjudicarInput
     [Range(1, long.MaxValue)]
     public long JefeProyectoId { get; set; }
 }
+
+public sealed class CotizacionAprobacionInput
+{
+    [Range(1, long.MaxValue)]
+    public long IdCotizacion { get; set; }
+
+    public string? Comentario { get; set; }
+}

@@ -38,6 +38,7 @@
 | 6 | `Tenant`, `DireccionTenant` | ✅ |
 | 7 | `Permiso`, `Rol`, `RolPermiso`, `UsuarioRol` (RBAC) | ✅ |
 | 8 | `UnidadMedida` | ✅ |
+| 8b | `FormaPago` (CRUD implementado) | ✅ |
 | 9 | `CategoriaMaterial`, `Material`, `MaterialProveedor` | ✅ |
 | 10 | `CategoriaManoObra`, `RecargoCategoriaManoObra`, `UsuarioCategoriaManoObra` | ✅ |
 | 11 | `Oportunidad`, `OrigenOportunidad`, `MotivoCierreOportunidad`, `EtapaAprobacionPlantilla`, `FlujoAprobacionOportunidad`, `PasoFlujoAprobacion`, `Feriado` | ✅ |
@@ -781,6 +782,14 @@ Condiciones comerciales:
 
 Catalogo por tenant para estandarizar condiciones comerciales de cotizaciones y
 change orders sin perder el texto historico enviado al cliente.
+
+**CRUD implementado** (bloque 8b del roadmap): repositorio Dapper con guard dinámico
+`SoportaTablaAsync` (evita `42P01` si la tabla aún no se migró), servicio BL con
+validaciones (Tipo, cuotas, anticipo, código único case-insensitive, bloqueo de
+borrado para formas sistema y cotizaciones activas), controller MVC (`FormaPago/
+{Index,Listar,Obtener,Guardar,Eliminar}`), vista Razor + Bootstrap + JS usando
+`Generic.js`, menú lateral en sección Sistema. Script de migración:
+`sql/07-forma-pago.sql`.
 
 - `Codigo` (varchar 40; unico por tenant entre habilitados)
 - `Nombre` (varchar 120)
